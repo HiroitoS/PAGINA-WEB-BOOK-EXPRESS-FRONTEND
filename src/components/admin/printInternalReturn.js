@@ -101,8 +101,11 @@ tfoot th { background: #e9ebed; }
 <div class="status"><strong>Motivo registrado:</strong> ${escapeHtml(plan.reason)}<br>
 <strong>Estado:</strong> ${status}${confirmed ? `<br><strong>Recibió:</strong> ${escapeHtml(plan.received_by)}` : ""}</div>
 <div class="sign"><div>Responsable que entrega · nombre, firma y fecha</div><div>Responsable que recibe · nombre, firma y fecha</div></div>
-<p class="legal">USO INTERNO BOOK EXPRESS. Esta constancia NO es una Guía de Remisión Electrónica SUNAT,
-NO acredita transporte ni recepción, y NO reemplaza la documentación tributaria exigible.</p>
+<p class="legal">USO INTERNO BOOK EXPRESS. Esta constancia ${confirmed
+    ? "registra una recepción física confirmada en el ERP"
+    : "documenta solo la preparación de un retorno; no acredita recepción física"}.
+No constituye una Guía de Remisión Electrónica SUNAT, no acredita el transporte
+ni sustituye la documentación tributaria exigible.</p>
 </main></body></html>`;
   printWindow.document.open();
   printWindow.document.write(content);
