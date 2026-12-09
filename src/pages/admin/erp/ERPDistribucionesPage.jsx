@@ -15,6 +15,7 @@ import DistributionPreparationPanel from "../../../components/admin/Distribution
 import DistributionDispatchPanel from "../../../components/admin/DistributionDispatchPanel";
 import { useAuth } from "../../../hooks/useAuth";
 import { userHasPermission } from "../../../utils/adminAccess";
+import { initialDistributionQuantities } from "../../../utils/distributionPlanning";
 
 const fieldClass = "mt-1 min-h-11 w-full min-w-0 rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-950 focus:border-red-700 focus:outline-none";
 const buttonClass = "inline-flex min-h-10 items-center justify-center rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-800 transition-colors hover:border-red-300 hover:text-red-700 disabled:opacity-50";
@@ -186,9 +187,7 @@ export default function ERPDistribucionesPage() {
       .then((summary) => {
         if (ignore) return;
         setAllocation(summary);
-        const values = Object.fromEntries(summary.items.map((line) => [
-          line.product_id, String(editingId ? line.current_planned : 0),
-        ]));
+        const values = initialDistributionQuantities(summary.items, Boolean(editingId));
         setQuantities(values);
         if (editingId) setOriginalQuantities(values);
         setError("");
