@@ -1,5 +1,13 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — Planificación de distribuciones: evitar asignar toda la adopción involuntariamente [CAMBIO EN RAMA; PRUEBAS PENDIENTES]
+
+**Problema UX:** al seleccionar una adopción nueva, `ERPDistribucionesPage.jsx` precargaba automáticamente todos los libros pendientes de la adopción como cantidades de la nueva entrega. Esto podía generar una planificación excesiva sin que el encargado escogiera qué parte enviar a punto de venta, feria o consignación. La documentación del negocio contempla solicitudes logísticas por modalidad y cantidades efectivamente requeridas, no obliga a asignar la totalidad de una adopción a una sola salida.
+
+**Corrección implementada:** las cantidades de una distribución **nueva** comienzan en cero; el encargado indica las unidades para esa entrega. Las cantidades de una distribución **existente** se mantienen al editarla. Se conserva el botón explícito «Usar todas las unidades pendientes» para cuando esa sea la intención. Se aclaran el asistente de cuatro pasos, las advertencias y los textos del formulario. No se modifican APIs, estados, permisos, inventario, modelos ni límites de adopción. Commit frontend `2c7b062d`.
+
+**Validación pendiente:** lint, pruebas frontend y compilación en GitHub Actions; prueba manual CRM → adopción → distribución en las tres modalidades, con envío parcial y entrega sucesiva, verificar que no se creen cantidades sin elección del usuario. El backend sigue requiriendo adopción vigente (`OperationInput.adoption_id`); las **entregas excepcionales sin adopción** requieren especificación y desarrollo coordinado, no se declaran implementadas. Packs y conciliación con Ventas permanecen pendientes. No se tocó `main`, Tecnoweb ni datos reales.
+
 ## 09/12/2026 — Aclaración de constancias BE-RI y BE-RC [CAMBIO EN RAMA; CI Y PRUEBA VISUAL PENDIENTES]
 
 **Revisión puntual:** la impresión de `src/components/admin/printInternalReturn.js` presentaba una contradicción: el BE-RC afirmaba acreditar la recepción física registrada en ERP, pero el pie compartido decía «NO acredita transporte ni recepción». Se ajustó el pie documental según el tipo de constancia: BE-RI indica exclusivamente preparación sin recepción confirmada; BE-RC refleja recepción física registrada en el ERP. Ambos siguen siendo documentos internos, no acreditan el transporte ni sustituyen la GRE o documentación tributaria exigible. Cambio de texto solamente; no se tocan movimientos, APIs, stock ni modelos.
