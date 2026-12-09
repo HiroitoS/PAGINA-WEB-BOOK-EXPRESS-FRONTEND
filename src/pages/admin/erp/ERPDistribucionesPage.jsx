@@ -187,7 +187,7 @@ export default function ERPDistribucionesPage() {
         if (ignore) return;
         setAllocation(summary);
         const values = Object.fromEntries(summary.items.map((line) => [
-          line.product_id, String(editingId ? line.current_planned : line.assignable),
+          line.product_id, String(editingId ? line.current_planned : 0),
         ]));
         setQuantities(values);
         if (editingId) setOriginalQuantities(values);
@@ -344,7 +344,7 @@ export default function ERPDistribucionesPage() {
   function siguientePaso() {
     setError("");
     if (formStep === 0 && !form.adoption_id) {
-      setError("Selecciona primero la adopción confirmada que vas a atender.");
+      setError("Selecciona la adopción del colegio que recibirá los libros.");
       return;
     }
     if (formStep === 1 && (
@@ -367,7 +367,7 @@ export default function ERPDistribucionesPage() {
       });
       if (items.length !== allocation.items.length
         || !items.some((line) => Number(quantities[line.product_id] || 0) > 0)) {
-        setError("Revisa los saldos e indica al menos un libro para la entrega.");
+        setError("Indica cuántos libros enviarás. Debe haber al menos una unidad.");
         return;
       }
     }
@@ -401,7 +401,7 @@ export default function ERPDistribucionesPage() {
     for (const line of allocation.items) {
       const raw = String(quantities[line.product_id] ?? "0").trim();
       if (!/^\d+$/.test(raw)) {
-        setError("Indica unidades enteras para " + line.product + "; no se admiten decimales.");
+        setError("Indica una cantidad entera para " + line.product + ".");
         return;
       }
       const quantity = Number(raw);
@@ -609,7 +609,7 @@ export default function ERPDistribucionesPage() {
                 className={buttonClass}>Cerrar</button>
             </div>
             <nav aria-label="Pasos de la planificación" className="grid grid-cols-4 gap-1 rounded-xl bg-gray-200 p-1">
-              {["Adopción", "Modalidad y destino", "Cantidades", "Responsable"].map((name, index) => (
+              {["Elegir adopción", "Destino", "Cantidades", "Confirmar"].map((name, index) => (
                 <button key={name} type="button" disabled={index > formStep}
                   aria-current={index === formStep ? "step" : undefined}
                   className={"min-h-11 rounded-lg px-2 text-center text-xs font-semibold transition-colors " + (
@@ -899,8 +899,9 @@ export default function ERPDistribucionesPage() {
                   <div>
                     <h4 className="font-black text-gray-950">4. ¿Cuántos libros irán en esta entrega?</h4>
                     <p className="mt-1 max-w-2xl leading-5 text-gray-600">
-                      Puedes planificar toda la adopción o solo una parte. El saldo es comercial:
-                      aún no se verifica el stock físico ni se reservan libros.
+                      Indica únicamente los libros que necesitas para esta entrega. Las cantidades
+                      comienzan en cero para evitar asignaciones involuntarias.
+                      Esta planificación no reserva ni mueve existencias.
                     </p>
                   </div>
                   {allocation && !allocationBusy && (
@@ -908,7 +909,7 @@ export default function ERPDistribucionesPage() {
                       onClick={() => setQuantities(Object.fromEntries(
                         allocation.items.map((line) => [line.product_id, String(line.assignable)]),
                       ))}>
-                      Asignar todo el saldo
+                      Usar todas las unidades pendientes
                     </button>
                   )}
                 </div>
