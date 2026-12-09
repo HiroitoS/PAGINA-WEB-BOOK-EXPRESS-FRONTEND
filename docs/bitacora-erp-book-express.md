@@ -1,5 +1,11 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — Aclaración de constancias BE-RI y BE-RC [CAMBIO EN RAMA; CI Y PRUEBA VISUAL PENDIENTES]
+
+**Revisión puntual:** la impresión de `src/components/admin/printInternalReturn.js` presentaba una contradicción: el BE-RC afirmaba acreditar la recepción física registrada en ERP, pero el pie compartido decía «NO acredita transporte ni recepción». Se ajustó el pie documental según el tipo de constancia: BE-RI indica exclusivamente preparación sin recepción confirmada; BE-RC refleja recepción física registrada en el ERP. Ambos siguen siendo documentos internos, no acreditan el transporte ni sustituyen la GRE o documentación tributaria exigible. Cambio de texto solamente; no se tocan movimientos, APIs, stock ni modelos.
+
+**Commit frontend:** `290d875c` en `feature/erp-p08-traslados-por-guia`. **Pendiente:** verificar CI del SHA final, abrir impresiones BE-RI y BE-RC en navegador y confirmar presentación e interpretación. No hubo despliegue a `main` ni Tecnoweb. El siguiente trabajo funcional sigue siendo probar CRM → adopción → distribución y distinguir excepciones controladas sin adopción, aún no implementadas.
+
 ## 08/12/2026 — Retorno parcial de feria con varios lotes [VERIFICADO EN ENSAYO]
 
 Sobre la corrección de totales por despacho ya publicada en el backend, se amplió la regresión del CI #469. La prueba verifica el total de todos los lotes, el retorno del lote seleccionado, la conservación de existencias al reintentar y el saldo sin retorno. El caso prepara 3 libros en BE-RI y confirma 2 en BE-RC, comprobando que el BE-RI conserva su contenido y que el resumen mantiene ventas sin integrar y cierre deshabilitado. El historial y la impresión en React indican que las cantidades recibidas se acreditan en el BE-RC.
