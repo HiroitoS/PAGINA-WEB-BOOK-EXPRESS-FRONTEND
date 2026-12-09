@@ -1119,9 +1119,9 @@ export default function ERPDistribucionesPage() {
                 {item.destination_school_conflict && (
                   <p role="alert"
                     className="mt-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold leading-5 text-red-900">
-                    Atención: este depósito de feria figura en operaciones de
-                    colegios diferentes. Requiere conciliación antes de nuevas
-                    salidas, devoluciones o ventas.
+                    Este depósito aparece en entregas de distintos colegios.
+                    Antes de volver a utilizarlo, revisa con Jefatura el historial
+                    y confirma dónde están físicamente los libros.
                   </p>
                 )}
                 {item.destination_kind && MODE_LOCATION_KIND[item.mode] !== item.destination_kind && (
