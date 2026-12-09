@@ -1,5 +1,9 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — Selector de destino: origen no disponible como destino [CAMBIO EN RAMA; CI PENDIENTE]
+
+En `ERPDistribucionesPage.jsx`, el listado «Otros lugares» incluía la ubicación ya elegida como origen, aunque el backend prohíbe origen=destino. Se excluye del selector para evitar una elección inválida y un error al guardar. No se modifican las reglas de tipos de almacén, solicitudes, adopciones, inventario o permisos. Commit frontend `6c1a5fd2`. Pendiente CI del cambio y prueba manual con modalidades feria, consignación y punto de venta.
+
 ## 09/12/2026 — Solicitudes sin adopción: acceso orientativo desde Distribuciones [CAMBIO EN RAMA; CI Y E2E PENDIENTES]
 
 **Revisión de código + documentos operativos:** el MOF y el macroproceso contemplan solicitudes de mercadería para tienda, ferias y consignación. La API `warehouse/api_internal_requests.py` y la pantalla `ERPSolicitudesMercaderiaPage.jsx` permiten presentar y autorizar una solicitud de libros sin adopción; la aprobación no genera reservas ni movimientos de stock. En cambio, crear una **operación de distribución** desde `warehouse/api_distribution.py` exige `adoption_id`. No son el mismo flujo y aún falta definir cómo transformar una solicitud aprobada en preparación y entrega controlada sin duplicar pasos o existencias.
