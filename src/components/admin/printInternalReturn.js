@@ -39,7 +39,7 @@ export default function printInternalReturn(plan, dispatch) {
     : "Documento de control por lote · preparación sin movimiento de inventario";
   const status = confirmed
     ? "Recepción física registrada en inventario. Este documento interno no acredita GRE."
-    : "Preparación registrada. La salida, el transporte y la recepción aún requieren confirmación física.";
+    : "Constancia de preparación. La recepción física se acredita mediante el BE-RC cuando se registra.";
   const content = `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${documentNumber} · Book Express</title>

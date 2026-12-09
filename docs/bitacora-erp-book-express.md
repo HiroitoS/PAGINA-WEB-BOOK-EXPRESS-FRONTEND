@@ -1,5 +1,15 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 08/12/2026 — Retorno parcial de feria con varios lotes [VERIFICADO EN ENSAYO]
+
+Sobre la corrección de totales por despacho ya publicada en el backend, se amplió la regresión del CI #469. La prueba verifica el total de todos los lotes, el retorno del lote seleccionado, la conservación de existencias al reintentar y el saldo sin retorno. El caso prepara 3 libros en BE-RI y confirma 2 en BE-RC, comprobando que el BE-RI conserva su contenido y que el resumen mantiene ventas sin integrar y cierre deshabilitado. El historial y la impresión en React indican que las cantidades recibidas se acreditan en el BE-RC.
+
+Verificación local en PostgreSQL 17.11 temporal, aislado y ligado a 127.0.0.1. Django check aprobó, sin cambios de modelos pendientes, y pasaron las 31 pruebas de preparación y distribución. La suite amplia de Almacén ejecutó 139 pruebas y reportó un error en la limpieza de una evidencia privada abierta en Windows (WinError 32). Frontend aprobó ESLint, 46 pruebas y compilación. La comprobación del HTML de impresión verificó BE-RI de 10 preparados y BE-RC de 5 recibidos con datos de prueba.
+
+Validación manual pendiente en una base local de ensayo que ya contenga ANDINO. En Almacén → Movimientos → Distribuciones → Recibidas → ANDINO → Ver detalle, comprobar 15 entregados, 5 devueltos y 10 sin retorno, con Vendidos «Por integrar». Abrir la impresión del BE-RC por 5 y del BE-RI-0000034 por 10 preparados desde Retornos de feria. La prueba es de consulta y no requiere registrar movimientos.
+
+Después de incorporar los avances remotos de B5.4, se verificó de nuevo Django check y el chequeo de cambios de modelos. Pasaron las 31 pruebas de preparación y distribución en PostgreSQL aislado. El frontend volvió a pasar ESLint, 46 pruebas y compilación.
+
 ## 24/11/2026 — B5.4 endurecimiento de auditoría de conteo [CAMBIO EN RAMA; CI NUEVO POR VERIFICAR]
 
 **Hallazgo de revisión de código:** en `warehouse/distribution_close_incidents.py`, la validación de `report_close_difference` comprobaba únicamente que cada reporte fuera menor o igual a `DistributionDispatchLine.quantity`. Con claves distintas se podía sumar más diferencias que unidades entregadas del mismo lote, sin que el reporte individual excediera el límite. Es una inconsistencia documental, no un movimiento de stock, pero afecta la conciliación futura.

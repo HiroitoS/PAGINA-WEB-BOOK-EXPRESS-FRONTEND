@@ -229,7 +229,7 @@ export default function FairReturnPanel({ dispatch, operationId, mode, canPrepar
               <div key={plan.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white p-3">
                 <p className="min-w-0 flex-1 text-gray-700">
                   <strong className="text-gray-950">{plan.reference}</strong> · {plan.reason}
-                  <span className="block text-gray-500">Documento histórico de preparación; no acredita la cantidad recibida.</span>
+                  <span className="block text-gray-500">Cantidades preparadas. Consulta el BE-RC para las cantidades recibidas.</span>
                 </p>
                 <button type="button" onClick={() => {
                   if (!printInternalReturn(plan, dispatch)) {
