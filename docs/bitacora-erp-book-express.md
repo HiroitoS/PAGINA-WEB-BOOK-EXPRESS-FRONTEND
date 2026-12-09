@@ -1,5 +1,11 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — Solicitudes sin adopción: acceso orientativo desde Distribuciones [CAMBIO EN RAMA; CI Y E2E PENDIENTES]
+
+**Revisión de código + documentos operativos:** el MOF y el macroproceso contemplan solicitudes de mercadería para tienda, ferias y consignación. La API `warehouse/api_internal_requests.py` y la pantalla `ERPSolicitudesMercaderiaPage.jsx` permiten presentar y autorizar una solicitud de libros sin adopción; la aprobación no genera reservas ni movimientos de stock. En cambio, crear una **operación de distribución** desde `warehouse/api_distribution.py` exige `adoption_id`. No son el mismo flujo y aún falta definir cómo transformar una solicitud aprobada en preparación y entrega controlada sin duplicar pasos o existencias.
+
+**Mejora frontend:** desde el paso inicial de «Planificar entrega» se ofrece, solo a perfiles con permiso de consulta, un acceso claro a Solicitudes internas si no hay adopción. Se comunica que aprobar la solicitud NO mueve inventario. Commit `df4d2e84`; no altera backend, modelo, permisos ni existencias. **Pendiente:** pruebas automáticas, validación visual y especificación de conversión de solicitud aprobada a operación física; para este último punto se requiere acordar responsables, colegio/destinatario, modalidad y autorizaciones, sin inventar flujos.
+
 ## 09/12/2026 — Planificación de distribuciones: evitar asignar toda la adopción involuntariamente [CAMBIO EN RAMA; PRUEBAS PENDIENTES]
 
 **Problema UX:** al seleccionar una adopción nueva, `ERPDistribucionesPage.jsx` precargaba automáticamente todos los libros pendientes de la adopción como cantidades de la nueva entrega. Esto podía generar una planificación excesiva sin que el encargado escogiera qué parte enviar a punto de venta, feria o consignación. La documentación del negocio contempla solicitudes logísticas por modalidad y cantidades efectivamente requeridas, no obliga a asignar la totalidad de una adopción a una sola salida.
