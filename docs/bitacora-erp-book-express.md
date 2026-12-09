@@ -1,5 +1,9 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — Advertencia prudente por depósitos asociados a varios colegios [CAMBIO EN RAMA; CI PENDIENTE]
+
+En `ERPDistribucionesPage.jsx` el aviso de `destination_school_conflict` antes afirmaba que se requería conciliación para toda nueva salida/devolución/venta. La señal sí indica entregas de distintos colegios asociadas a una ubicación, pero por sí sola no demuestra faltante, venta ni error de stock. Se reescribió el texto para pedir revisión de historial, validación de ubicación física y coordinación con Jefatura, sin omitir la política backend que protege ferias de distintos colegios. Commit `44a89417`; pendiente validación visual y CI. No hubo cambios de datos, backend, `main` ni producción.
+
 ## 09/12/2026 — Selector de destino: origen no disponible como destino [CAMBIO EN RAMA; CI PENDIENTE]
 
 En `ERPDistribucionesPage.jsx`, el listado «Otros lugares» incluía la ubicación ya elegida como origen, aunque el backend prohíbe origen=destino. Se excluye del selector para evitar una elección inválida y un error al guardar. No se modifican las reglas de tipos de almacén, solicitudes, adopciones, inventario o permisos. Commit frontend `6c1a5fd2`. Pendiente CI del cambio y prueba manual con modalidades feria, consignación y punto de venta.
