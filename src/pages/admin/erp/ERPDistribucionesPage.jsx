@@ -630,6 +630,19 @@ export default function ERPDistribucionesPage() {
                   Busca por colegio, campaña o número de adopción. Solo se muestran las adopciones vigentes.
                 </p>
               </div>
+              {userHasPermission(user, ["warehouse.view_internal_stock_requests"]) && (
+                <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs leading-5 text-gray-700">
+                  <p className="font-semibold text-gray-950">¿Necesitas libros sin una adopción?</p>
+                  <p className="mt-1">
+                    Puedes registrar una solicitud interna para que se revise y autorice.
+                    Una solicitud aprobada no mueve libros automáticamente.
+                  </p>
+                  <Link to="/admin/erp/almacen/solicitudes"
+                    className="mt-2 inline-flex min-h-10 items-center font-bold text-red-700 underline underline-offset-2">
+                    Ir a solicitudes internas
+                  </Link>
+                </div>
+              )}
               {!editingId && (showAdoptionResults || !seleccionada) && (
                 <div className="grid min-w-0 gap-3 sm:grid-cols-3">
                   <label className="block min-w-0 text-xs font-bold text-gray-700 sm:col-span-2">
