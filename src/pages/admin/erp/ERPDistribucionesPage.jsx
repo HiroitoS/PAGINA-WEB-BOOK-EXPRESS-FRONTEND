@@ -524,7 +524,8 @@ export default function ERPDistribucionesPage() {
   const legacyFairDestination = form.mode === "fair" && destination?.kind === "fair"
     && !destination.fair_event_id;
   const otherLocations = opciones.locations.filter(
-    (place) => !matchingLocations.some((match) => match.id === place.id),
+    (place) => String(place.id) !== form.source_id
+      && !matchingLocations.some((match) => match.id === place.id),
   );
   const totalPlanned = allocation
     ? allocation.items.reduce((sum, line) => sum + Number(quantities[line.product_id] || 0), 0)
