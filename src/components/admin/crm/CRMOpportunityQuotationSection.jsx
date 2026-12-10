@@ -21,8 +21,10 @@ import {
   acceptCRMOpportunityQuotation,
   approveCRMOpportunityQuotationDiscount,
   createCRMOpportunityQuotationFromProjection,
+  getCRMOpportunity,
   getCRMOpportunityProjection,
   getCRMOpportunityQuotations,
+  getCRMSchoolContacts,
   previewCRMOpportunityQuotationFinancials,
   reopenCRMOpportunityQuotationNegotiation,
   sendCRMOpportunityQuotation,
@@ -543,6 +545,9 @@ export default function CRMOpportunityQuotationSection({
 
   const [quotations, setQuotations] = useState([]);
   const [projection, setProjection] = useState(null);
+  const [schoolContacts, setSchoolContacts] = useState([]);
+  const [primaryContactId, setPrimaryContactId] = useState("");
+  const [draftContactId, setDraftContactId] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
@@ -578,7 +583,14 @@ export default function CRMOpportunityQuotationSection({
       setLoading(true);
 
       try {
-        const quotationsData = await getCRMOpportunityQuotations(opportunityId);
+        const [quotationsData, opportunityData] = await Promise.all([
+          getCRMOpportunityQuotations(opportunityId),
+          getCRMOpportunity(opportunityId),
+        ]);
+        let contactsData = [];
+        if (opportunityData.school?.id) {
+          contactsData = await getCRMSchoolContacts(opportunityData.school.id);
+        }
 
         let projectionData = null;
 
@@ -596,6 +608,8 @@ export default function CRMOpportunityQuotationSection({
 
         setQuotations(normalizeList(quotationsData));
         setProjection(projectionData);
+        setSchoolContacts(normalizeList(contactsData).filter((contact) => contact.is_active));
+        setPrimaryContactId(String(opportunityData.primary_contact?.id || ""));
         setErrorMessage("");
       } catch (error) {
         if (!ignore) {
@@ -899,6 +913,10 @@ export default function CRMOpportunityQuotationSection({
     });
 
     setEditingQuotationId(quotation?.id || null);
+    const existingRecipient = schoolContacts.find(
+      (contact) => contact.full_name === quotation?.primary_contact_name_snapshot,
+    );
+    setDraftContactId(String(existingRecipient?.id || primaryContactId || ""));
     setDraftItems(nextItems);
     setVisibleDraftLevel(nextItems[0]?.level_name || "");
     setDraftNotes(quotation?.notes || "");
@@ -935,6 +953,7 @@ export default function CRMOpportunityQuotationSection({
     setDrawerOpen(false);
     setEditingQuotationId(null);
     setVisibleDraftLevel("");
+    setDraftContactId("");
     setDraftSaleMode("");
     setDraftServiceDate("");
     setDraftServiceEndDate("");
@@ -1069,6 +1088,7 @@ export default function CRMOpportunityQuotationSection({
 
     try {
       const payload = {
+        ...(draftContactId ? { contact: Number(draftContactId) } : {}),
         items: draftItems.map((item) => {
           const quotationItem = {
             projection_item: item.projection_item,
@@ -2335,6 +2355,28 @@ export default function CRMOpportunityQuotationSection({
                     Volver a Proyección
                   </button>
                 ) : null}
+              </div>
+
+              <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-4">
+                <label htmlFor="quotation-recipient-contact" className="text-sm font-black text-gray-900">
+                  Contacto destinatario de la cotización
+                </label>
+                <p className="mt-1 text-xs leading-5 text-gray-500">
+                  Selecciona a la persona con quien se negoció. Debe ser un contacto activo del colegio; la adopción permitirá elegir quién firma.
+                </p>
+                <select
+                  id="quotation-recipient-contact"
+                  value={draftContactId}
+                  onChange={(event) => setDraftContactId(event.target.value)}
+                  className="mt-3 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100"
+                >
+                  <option value="">Usar contacto principal de la oportunidad</option>
+                  {schoolContacts.map((contact) => (
+                    <option key={contact.id} value={contact.id}>
+                      {contact.full_name}{contact.position ? ` · ${contact.position}` : ""}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
