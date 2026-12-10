@@ -882,7 +882,7 @@ export default function CRMOpportunityProjectionSection({
         {isClosed ? (
           <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900" role="status">
             <p className="font-black">Oportunidad cerrada: proyección en consulta.</p>
-            <p className="mt-1">Esta propuesta se conserva como parte del acuerdo registrado. No se pueden crear ni editar proyecciones mientras la oportunidad esté cerrada. Los cambios posteriores a una adopción requieren una modificación comercial controlada, aún pendiente de implementar.</p>
+            <p className="mt-1">Esta propuesta se conserva como parte del acuerdo registrado. No se pueden crear ni editar proyecciones mientras la oportunidad esté cerrada. Para solicitar cambios después de una adopción, coordina la revisión del acuerdo con la supervisión comercial.</p>
           </div>
         ) : null}
 
