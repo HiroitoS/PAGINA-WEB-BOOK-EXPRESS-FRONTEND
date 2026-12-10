@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FaBook,
   FaEdit,
@@ -292,6 +292,13 @@ export default function CRMOpportunityProjectionSection({
   const [productEditorialChoices, setProductEditorialChoices] = useState([]);
   const [productLoading, setProductLoading] = useState(false);
   const [productError, setProductError] = useState("");
+  const searchTimerRef = useRef(null);
+  const productRequestRef = useRef(0);
+
+  useEffect(() => () => {
+    clearTimeout(searchTimerRef.current);
+    productRequestRef.current += 1;
+  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -475,6 +482,8 @@ export default function CRMOpportunityProjectionSection({
   }
 
   function resetProductPicker() {
+    clearTimeout(searchTimerRef.current);
+    productRequestRef.current += 1;
     setProductTargetKey("");
     setProductChoices([]);
     setProductEditorial("");
@@ -553,6 +562,7 @@ export default function CRMOpportunityProjectionSection({
     searchValue = "",
     editorialId = "",
   ) {
+    const requestId = ++productRequestRef.current;
     setProductLoading(true);
     setProductError("");
 
@@ -568,22 +578,29 @@ export default function CRMOpportunityProjectionSection({
         },
       );
 
-      setProductChoices(data?.results || []);
-      setProductEditorialChoices(data?.editorials || []);
+      if (requestId === productRequestRef.current) {
+        setProductChoices(data?.results || []);
+        setProductEditorialChoices(data?.editorials || []);
+      }
     } catch (error) {
-      setProductChoices([]);
-      setProductError(
-        resolveErrorMessage(
-          error,
-          "No se pudieron cargar los productos disponibles.",
-        ),
-      );
+      if (requestId === productRequestRef.current) {
+        setProductChoices([]);
+        setProductError(
+          resolveErrorMessage(
+            error,
+            "No se pudieron cargar los productos disponibles.",
+          ),
+        );
+      }
     } finally {
-      setProductLoading(false);
+      if (requestId === productRequestRef.current) {
+        setProductLoading(false);
+      }
     }
   }
 
   async function openProductPicker(draft) {
+    clearTimeout(searchTimerRef.current);
     setProductTargetKey(draft.key);
     setProductSearch("");
     setProductEditorial(preferredEditorial);
@@ -598,6 +615,7 @@ export default function CRMOpportunityProjectionSection({
   }
 
   async function handlePreferredEditorialChange(value) {
+    clearTimeout(searchTimerRef.current);
     setPreferredEditorial(value);
 
     if (!productTargetKey) {
@@ -621,6 +639,7 @@ export default function CRMOpportunityProjectionSection({
   }
 
   async function handleProductSearch() {
+    clearTimeout(searchTimerRef.current);
     const draft = drafts.find(
       (item) => item.key === productTargetKey,
     );
@@ -636,7 +655,20 @@ export default function CRMOpportunityProjectionSection({
     );
   }
 
+  function handleProductSearchChange(value) {
+    setProductSearch(value);
+    clearTimeout(searchTimerRef.current);
+    productRequestRef.current += 1;
+    const draft = drafts.find((item) => item.key === productTargetKey);
+    if (!draft) return;
+    setProductLoading(true);
+    searchTimerRef.current = setTimeout(() => {
+      loadProductsForDraft(draft, value.trim(), productEditorial);
+    }, 350);
+  }
+
   async function handleEditorialChange(value) {
+    clearTimeout(searchTimerRef.current);
     const draft = drafts.find(
       (item) => item.key === productTargetKey,
     );
@@ -1378,7 +1410,7 @@ export default function CRMOpportunityProjectionSection({
                                     type="search"
                                     value={productSearch}
                                     onChange={(event) =>
-                                      setProductSearch(event.target.value)
+                                      handleProductSearchChange(event.target.value)
                                     }
                                     onKeyDown={(event) => {
                                       if (event.key === "Enter") {
