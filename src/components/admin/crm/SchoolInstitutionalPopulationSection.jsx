@@ -26,7 +26,7 @@ const LEVEL_ORDER = {
 const STATUS_OPTIONS = [
   { value: "known", label: "Con población registrada" },
   { value: "pending", label: "Dato pendiente" },
-  { value: "not_applicable", label: "No aplica" },
+  { value: "not_applicable", label: "El colegio no ofrece este nivel" },
 ];
 
 let temporaryRowCounter = 0;
@@ -728,6 +728,9 @@ export default function SchoolInstitutionalPopulationSection({
             </div>
 
             <div className="space-y-4 p-5">
+              <div className="rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm leading-6 text-gray-700">
+                Los niveles que ves fueron registrados anteriormente en este colegio. Para que un nivel deje de utilizarse en nuevas proyecciones, selecciona «El colegio no ofrece este nivel» y guarda los cambios. Los antecedentes se conservarán. Añade otros niveles con «Agregar nivel».
+              </div>
               {errorMessage ? (
                 <div className="rounded-2xl border border-red-200 bg-red-50 p-3 text-sm leading-6 text-red-800">
                   {errorMessage}
@@ -819,7 +822,7 @@ export default function SchoolInstitutionalPopulationSection({
 
                       <div>
                         <label className="text-xs font-black uppercase tracking-wide text-gray-500">
-                          Estado del dato
+                          Situación del nivel
                         </label>
                         <select
                           value={row.status}
@@ -843,6 +846,12 @@ export default function SchoolInstitutionalPopulationSection({
                         </select>
                       </div>
                     </div>
+
+                    {row.status === "not_applicable" ? (
+                      <p className="mt-3 text-xs font-medium text-amber-800">
+                        Este nivel quedará inactivo para futuras proyecciones, sin eliminar registros anteriores.
+                      </p>
+                    ) : null}
 
                     {row.status === "known" ? (
                       <>
