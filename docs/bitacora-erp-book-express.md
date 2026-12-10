@@ -1,5 +1,13 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — CRM: alcance real de cotización por niveles [RAMA; E2E PENDIENTE]
+
+A partir de prueba manual Adventista, se distinguió el filtro visual de productos frente al alcance **real** de una cotización: antes, la cotización se creaba con todos los productos de la proyección vigente y no permitía excluir Primaria al cotizar solo Inicial. Se añadieron selecciones explícitas de nivel en el formulario de nueva cotización, con totales y descuentos en bloque calculados únicamente sobre los niveles incluidos (frontend `75e3c284`). El payload incluye IDs de productos proyectados seleccionados. Backend admite opcionalmente esa selección y verifica pertenencia a la proyección, conservando compatibilidad con solicitudes anteriores que omitan este campo (servicio `023b1831`, serializer `762c0ac9`, API `15c51e18`). Se añadió regresión de productos excluidos y selección inválida (`ba35fe42`).
+
+Esto permite que el **contenido del documento impreso** sea parcial, conservando la proyección general. Aún falta validar operaciones con varias cotizaciones aceptadas por distintos coordinadores dentro de una misma oportunidad: el servicio comercial sigue restringiendo aceptación según reglas históricas de oportunidad, por lo que no se declara cerrado ese escenario. Tampoco se ha implementado edición controlada de adopción posterior al despacho ni sustitución del logo aprobado en impresiones. La fecha de población 2026 no se convirtió artificialmente en campaña 2027; la interfaz aclara la diferencia (frontend `32345cdc`).
+
+Prueba manual pendiente tras CI: proyección con Inicial y Primaria, cotizar Inicial y verificar que el backend/impresión contengan solo esos tres libros; repetir en borrador distinto para Primaria; elegir contacto distinto del principal y verificar datos impresos; comparar adopción con cotización aceptada. No tocar main, Tecnoweb ni datos productivos.
+
 ## 09/12/2026 — CRM: ajustes tras prueba Adventista 2027 [RAMA; E2E PENDIENTE]
 
 Durante prueba manual en colegio ficticio Adventista, se observaron: población Inicial añadida después de Primaria, año de población 2026 frente a campaña comercial 2027, cotización nueva que incluía libros de proyección previa, búsqueda de producto no incremental en copia local, contacto de cotización fijado al principal y mensajes genéricos de validación. Se constató que el año de la población es **independiente** del año de campaña, por lo que no se sobrescribió 2026 con 2027 automáticamente.
