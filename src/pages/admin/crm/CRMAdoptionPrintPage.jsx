@@ -7,7 +7,7 @@ import {
   getCRMOpportunityAdoptions,
   getCRMSchool,
 } from "../../../api/crmApi";
-import logoBookExpress from "../../../assets/brand/logo-book-express-negro-recortado.png";
+import logoBookExpress from "../../../assets/brand/logo-book-express-aprobado";
 
 const MONTH_LABELS = {
   1: "Enero",
