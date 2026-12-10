@@ -734,7 +734,11 @@ export default function SchoolInstitutionalPopulationSection({
                 </div>
               ) : null}
 
-              {rows.map((row) => {
+              {[...rows].sort((a, b) => {
+                const orderA = LEVEL_ORDER[normalizeText(a.levelName)] ?? 99;
+                const orderB = LEVEL_ORDER[normalizeText(b.levelName)] ?? 99;
+                return orderA - orderB || a.levelName.localeCompare(b.levelName, "es");
+              }).map((row) => {
                 const selectedGradeIds = new Set(
                   row.details
                     .map((detail) => Number(detail.gradeId))
