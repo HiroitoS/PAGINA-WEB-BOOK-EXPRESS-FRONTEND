@@ -1,5 +1,15 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — CRM: ajustes tras prueba Adventista 2027 [RAMA; E2E PENDIENTE]
+
+Durante prueba manual en colegio ficticio Adventista, se observaron: población Inicial añadida después de Primaria, año de población 2026 frente a campaña comercial 2027, cotización nueva que incluía libros de proyección previa, búsqueda de producto no incremental en copia local, contacto de cotización fijado al principal y mensajes genéricos de validación. Se constató que el año de la población es **independiente** del año de campaña, por lo que no se sobrescribió 2026 con 2027 automáticamente.
+
+**Correcciones publicadas:** orden visual Inicial → Primaria → Secundaria en editor de población (frontend `0251b6a3`), selección de contacto destinatario activo del colegio en borrador de cotización con snapshot para impresión (frontend `6815f267`; backend servicios `9d44b412`, serializer `a8f40491`, API `0fd3cacd`; test `f802665c`) y acción explícita «Nueva proyección desde cero» que no copia productos históricos y advierte antes de iniciar otra revisión (frontend `359ffd5e`). La adopción ya permite seleccionar por separado al contacto firmante; conservar esa separación. Se mantienen versiones históricas, sin borrado de datos.
+
+**Pendientes funcionales de mayor alcance:** cotización verdaderamente parcial por niveles/productos (actualmente un filtro solo oculta visualmente), negociación y aceptación de propuestas por coordinador, una sola propuesta vigente visible con historial compacto, edición de adopción con impacto logístico, reaprobación proporcional a cambios económicos, año de población adecuado a campaña sin alterar históricos y sustitución del recurso gráfico impreso por logo aprobado. No habilitar envío/cierre de ventas sin validar condiciones, permisos y trazabilidad.
+
+**Pruebas:** CI frontal del selector de contacto y orden de niveles aprobada; el commit frontend de proyección desde cero y el último backend quedan pendientes de confirmar en Actions. Validación manual requerida con las oportunidades ficticias; no se modificaron main, Tecnoweb, datos de PostgreSQL ni inventarios.
+
 ## 09/12/2026 — CRM: búsqueda incremental y borrador comercial con costo pendiente [RAMA; CI POR VERIFICAR]
 
 Tras revisión de uso manual de proyección/cotización: `CRMOpportunityProjectionSection.jsx` busca productos mientras se escribe con espera de 350 ms y descarta resultados de solicitudes anteriores para evitar listados desactualizados (`9deb30ae`). `CRMOpportunityQuotationSection.jsx` deja guardar un **borrador** sin descuento editorial aún definido, coherente con `crm/services/quotations.py`, que admite condición editorial pendiente; también precisa el mensaje de validación por producto y mes de lectura (`fe8022b7`). No se altera descuento I.E., permisos, cálculos backend, APIs ni aprobaciones. No se debe enviar/aprobar económicamente una propuesta sin completar condiciones comerciales reales.
