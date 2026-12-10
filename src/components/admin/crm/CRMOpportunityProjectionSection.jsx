@@ -276,6 +276,7 @@ export default function CRMOpportunityProjectionSection({
   const [successMessage, setSuccessMessage] = useState("");
 
   const [panelOpen, setPanelOpen] = useState(false);
+  const [startingFresh, setStartingFresh] = useState(false);
   const [drafts, setDrafts] = useState([]);
   const [activeServiceId, setActiveServiceId] = useState("");
   const [commercialLine, setCommercialLine] = useState("school_text");
@@ -438,8 +439,15 @@ export default function CRMOpportunityProjectionSection({
     [projectionBase],
   );
 
-  function openEditor() {
-    const nextDrafts = buildDrafts(projectionBase, projection);
+  function openEditor(startFresh = false) {
+    if (startFresh && !window.confirm(
+      "Crearás una nueva versión de la proyección sin los libros anteriores. "
+      + "Las cotizaciones y adopciones ya registradas conservarán sus datos históricos. ¿Continuar?",
+    )) {
+      return;
+    }
+    const nextDrafts = buildDrafts(projectionBase, startFresh ? null : projection);
+    setStartingFresh(startFresh);
     const firstServiceId = nextDrafts[0]?.serviceId;
 
     const existingEditorialIds = new Set(
@@ -461,7 +469,7 @@ export default function CRMOpportunityProjectionSection({
         ? projection.commercial_line
         : "school_text",
     );
-    setNotes(projection?.notes || "");
+    setNotes(startFresh ? "" : projection?.notes || "");
     setPanelError("");
     setProductTargetKey("");
     setProductChoices([]);
@@ -849,14 +857,19 @@ export default function CRMOpportunityProjectionSection({
           </div>
 
           {availablePopulationCount > 0 ? (
-            <button
-              type="button"
-              onClick={openEditor}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-950 px-4 py-2.5 text-sm font-black text-white transition hover:bg-gray-800"
-            >
-              <FaEdit />
-              {projection ? "Editar proyección" : "Crear proyección"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {projection ? (
+                <button type="button" onClick={() => openEditor(true)}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-black text-gray-800 hover:bg-gray-50">
+                  <FaPlus /> Nueva proyección desde cero
+                </button>
+              ) : null}
+              <button type="button" onClick={() => openEditor(false)}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-950 px-4 py-2.5 text-sm font-black text-white transition hover:bg-gray-800">
+                <FaEdit />
+                {projection ? "Editar proyección" : "Crear proyección"}
+              </button>
+            </div>
           ) : null}
         </div>
 
@@ -1056,7 +1069,7 @@ export default function CRMOpportunityProjectionSection({
                   CRM comercial
                 </p>
                 <h2 className="mt-1 text-2xl font-black text-gray-950">
-                  {projection ? "Editar proyección" : "Nueva proyección"}
+                  {projection && !startingFresh ? "Editar proyección" : "Nueva proyección"}
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
                   {projectionBase?.campaign?.name || "Campaña comercial"}
