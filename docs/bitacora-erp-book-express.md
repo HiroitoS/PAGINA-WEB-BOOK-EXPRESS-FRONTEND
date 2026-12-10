@@ -1,5 +1,21 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — CRM: logo aprobado y niveles institucionales [RAMA; ACEPTACIÓN MANUAL PENDIENTE]
+
+El usuario probó un colegio de demostración 2027 y solicitó: evitar que «Primaria» parezca agregada automáticamente cuando desea trabajar solo Inicial; sustituir el logo de cotización y adopción por el logotipo aprobado; evitar textos técnicos como «pendiente de implementar» y poder modificar una adopción confirmada.
+
+**Diagnóstico real:** el nivel Primaria visible en `SchoolInstitutionalPopulationSection.jsx` procede de un servicio educativo previamente registrado para el colegio; no es un valor quemado ni una fila creada al abrir la ventana. No se eliminó ni se alteró directamente ningún registro de PostgreSQL. El backend `institutional_population` permite marcar `is_active=False` por estado `not_applicable`, conservando historial. La pantalla ahora explica ese origen, etiqueta la opción «El colegio no ofrece este nivel» y oculta los niveles no ofrecidos del resumen vigente tras guardar; continúan disponibles en el editor para revisión/reactivación (`c9407a2e`, `f7ef04a6`). No se desactivaron niveles de ningún colegio automáticamente.
+
+**Logo:** se incorporó el logo rojo/blanco/negro aprobado desde el archivo de Library `Logotipo Book Express en rojo y blanco.png`, reducido a recurso WebP de 160×107 para impresión (sin sustituir identidad de otros lugares) y expuesto como `src/assets/brand/logo-book-express-aprobado.js` (`65ec06a9`). Las páginas de impresión `CRMQuotationPrintPage.jsx` (`504121d6`) y `CRMAdoptionPrintPage.jsx` (`129297b2`) lo importan. Validar nitidez y proporción en impresión A4 horizontal; si se necesita mayor resolución, sustituir por el original optimizado. No se inventó un nuevo símbolo.
+
+**Texto público:** el aviso de oportunidad cerrada ya no habla de «pendiente de implementar» y pide coordinar revisión con supervisión comercial (`8f8db1ed`).
+
+**Pendiente de diseño/implementación:** modificación comercial de una **adopción confirmada** con motivo, autorización, revisión de diferencias (contacto, productos, cantidades, descuentos) e impacto de órdenes/traslados en Almacén. No se reabre automáticamente cotización ni oportunidad cerrada y no se modifica el backend de bloqueos: la acción existente «Reabrir negociación» se usa solamente para una cotización aceptada ANTES de una adopción vigente y sujeto a reglas de permisos. En capturas de prueba la adopción v1 ya fue registrada: no debe generarse otra sin flujo de modificación controlada.
+
+**Riesgo de prueba adicional:** el producto «MatataStudio Tale-Bot (llave de acceso virtual) - BRUÑO» aparece repetido en tres líneas con grados «—»; revisar clasificación de catálogo (tipo de producto digital, nivel/grado) y forma de separar líneas antes de llevar al circuito físico de stock. No contabilizar licencias digitales como unidades físicas sin regla definida.
+
+**Pruebas siguientes:** comprobar CI del último SHA frontend; tras `git status -sb` limpio, `git pull --ff-only` frontend, abrir colegio 580 y marcar «El colegio no ofrece este nivel» solamente si Primaria realmente no corresponde; revisar resumen activo y reabrir edición para historial. Comprobar logo y datos de contacto en las vistas de impresión (sin enviar borradores). No hay merge a main ni despliegue de producción.
+
 ## 09/12/2026 — CRM: única acción de proyección y respeto de oportunidad cerrada [RAMA; QA MANUAL PENDIENTE]
 
 Observaciones del usuario al probar el colegio ficticio Adventista (oportunidad 7): duplicidad de botones «Nueva proyección desde cero»/«Editar proyección», disposición desalineada, confirmación nativa del navegador y apertura de editor que al guardar fallaba con «No se puede proyectar una oportunidad cerrada». Análisis: `create_commercial_projection_revision` bloquea correctamente oportunidades con `is_closed=True`; la interfaz no consultaba ese estado y permitía intentar una operación inválida.
