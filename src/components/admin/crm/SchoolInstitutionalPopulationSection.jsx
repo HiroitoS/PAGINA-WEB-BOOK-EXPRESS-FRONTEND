@@ -712,7 +712,7 @@ export default function SchoolInstitutionalPopulationSection({
                   Gestionar población
                 </h3>
                 <p className="mt-1 text-sm text-gray-500">
-                  Registra la población institucional por nivel y campaña.
+                  El año corresponde a la información de población registrada, no necesariamente al año de la oportunidad comercial. Conserva 2026 si son los datos disponibles; usa 2027 solo si cuentas con cifras de esa campaña.
                 </p>
               </div>
 
