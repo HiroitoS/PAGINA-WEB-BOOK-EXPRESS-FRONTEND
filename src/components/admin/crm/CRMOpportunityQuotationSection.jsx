@@ -1019,19 +1019,22 @@ export default function CRMOpportunityQuotationSection({
         || (
           canViewFinancials
           && (
-            supplierDiscount === null
-            || !Number.isFinite(supplierDiscount)
+            supplierDiscount !== null
+            && (!Number.isFinite(supplierDiscount)
             || supplierDiscount < 0
-            || supplierDiscount > 100
+            || supplierDiscount > 100)
           )
         )
       );
     });
 
     if (invalidItem) {
-      setErrorMessage(
-        "Revisa descuento I.E., descuento editorial e incentivo. En Plan lector, cada producto debe tener mes de lectura.",
-      );
+      const productLabel = invalidItem.product_name || invalidItem.product_name_snapshot || "el producto";
+      const missingReadingMonth = invalidItem.commercial_line === "reading_plan"
+        && invalidItem.reading_month === "";
+      setErrorMessage(missingReadingMonth
+        ? `Selecciona el mes de lectura para ${productLabel}.`
+        : `Revisa los precios, descuentos o incentivos de ${productLabel}; deben ser valores válidos.`);
       return;
     }
 
