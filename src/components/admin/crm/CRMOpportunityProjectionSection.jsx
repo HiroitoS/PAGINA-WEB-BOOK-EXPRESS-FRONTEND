@@ -277,6 +277,7 @@ export default function CRMOpportunityProjectionSection({
 
   const [panelOpen, setPanelOpen] = useState(false);
   const [copyExisting, setCopyExisting] = useState(false);
+  const [pendingCommercialLine, setPendingCommercialLine] = useState("");
   const [drafts, setDrafts] = useState([]);
   const [activeServiceId, setActiveServiceId] = useState("");
   const [commercialLine, setCommercialLine] = useState("school_text");
@@ -444,6 +445,7 @@ export default function CRMOpportunityProjectionSection({
       return;
     }
     setCopyExisting(false);
+    setPendingCommercialLine("");
     prepareEditor(false);
   }
 
@@ -480,6 +482,7 @@ export default function CRMOpportunityProjectionSection({
     setProductEditorialChoices([]);
     setProductSearch("");
     setProductError("");
+    setPendingCommercialLine("");
     setSuccessMessage("");
     setPanelOpen(true);
   }
@@ -552,17 +555,17 @@ export default function CRMOpportunityProjectionSection({
       (draft) => draft.products.length > 0,
     );
 
-    if (
-      hasSelectedProducts
-      && !window.confirm(
-        "Cambiar la línea comercial quitará los productos seleccionados. "
-        + "La versión anterior seguirá en el historial cuando guardes.",
-      )
-    ) {
+    if (hasSelectedProducts) {
+      setPendingCommercialLine(value);
       return;
     }
 
+    applyCommercialLine(value);
+  }
+
+  function applyCommercialLine(value) {
     setCommercialLine(value);
+    setPendingCommercialLine("");
     setDrafts((current) =>
       current.map((draft) => ({
         ...draft,
@@ -1156,6 +1159,27 @@ export default function CRMOpportunityProjectionSection({
                     </select>
                   </div>
                 </div>
+
+                {pendingCommercialLine ? (
+                  <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4" role="alert">
+                    <p className="text-sm font-black text-amber-950">
+                      ¿Cambiar la línea comercial?
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-amber-900">
+                      Se quitarán los libros que seleccionaste en este formulario. La versión guardada anteriormente no se modificará.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setPendingCommercialLine("")}
+                        className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-bold text-amber-900">
+                        Conservar selección
+                      </button>
+                      <button type="button" onClick={() => applyCommercialLine(pendingCommercialLine)}
+                        className="rounded-xl bg-gray-950 px-4 py-2 text-xs font-bold text-white">
+                        Cambiar línea y quitar libros
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
 
                 <div className="rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3">
                   <div className="flex items-center gap-3">
