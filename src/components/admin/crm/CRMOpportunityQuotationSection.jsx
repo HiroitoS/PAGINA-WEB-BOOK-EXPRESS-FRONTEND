@@ -2617,12 +2617,42 @@ export default function CRMOpportunityQuotationSection({
                           />
                         </label>
 
-                        <div className="text-xs font-bold text-gray-600">
-                          P.IE
-                          <div className="mt-1.5 rounded-xl border border-gray-200 bg-gray-100 px-3 py-2.5 text-sm font-black text-gray-950">
-                            {formatCurrency(schoolPrice)}
-                          </div>
-                        </div>
+                        <label className="text-xs font-bold text-gray-600">
+                          Precio al colegio (P.IE) S/
+                          <input
+                            type="number"
+                            min="0"
+                            max={pvp}
+                            step="0.01"
+                            disabled={pvp <= 0}
+                            value={Number(schoolPrice.toFixed(2))}
+                            onChange={(event) => {
+                              const offeredPrice = Number(event.target.value);
+                              if (
+                                event.target.value === ""
+                                || !Number.isFinite(offeredPrice)
+                                || offeredPrice < 0
+                                || offeredPrice > pvp
+                                || pvp <= 0
+                              ) {
+                                return;
+                              }
+                              const calculatedDiscount = Math.round(
+                                (1 - offeredPrice / pvp) * 10000,
+                              ) / 100;
+                              updateDraftItem(
+                                index,
+                                "school_discount_percent",
+                                String(calculatedDiscount),
+                              );
+                            }}
+                            aria-label={`Precio al colegio en soles para ${item.product_name}`}
+                            className="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-bold text-gray-950 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100 disabled:bg-gray-100"
+                          />
+                          <span className="mt-1 block text-xs font-medium leading-4 text-gray-500">
+                            Cambia el monto y se calculará el descuento I.E. automáticamente.
+                          </span>
+                        </label>
                       </div>
 
                       {item.commercial_line === "reading_plan" ? (
