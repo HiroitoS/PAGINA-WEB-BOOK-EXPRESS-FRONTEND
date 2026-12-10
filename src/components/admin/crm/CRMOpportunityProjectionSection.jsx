@@ -4,7 +4,6 @@ import {
   FaLayerGroup,
   FaPlus,
   FaSave,
-  FaSearch,
   FaTimes,
   FaTrashAlt,
   FaUsers,
@@ -1452,7 +1451,8 @@ export default function CRMOpportunityProjectionSection({
                                   </button>
                                 </div>
 
-                                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                                <p className="mt-3 text-xs text-gray-600">Busca por nombre, área o serie. Los resultados se actualizan mientras escribes.</p>
+                                <div className="mt-2 grid gap-2 sm:grid-cols-2">
                                   <select
                                     value={productEditorial}
                                     onChange={(event) =>
@@ -1483,19 +1483,18 @@ export default function CRMOpportunityProjectionSection({
                                         handleProductSearch();
                                       }
                                     }}
-                                    placeholder="Buscar libro, área o serie..."
+                                    aria-label={`Buscar libros para ${draft.gradeName}`}
+                                    placeholder="Escribe el nombre, área o serie..."
                                     className="min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100"
                                   />
 
-                                  <button
-                                    type="button"
-                                    onClick={handleProductSearch}
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-950 px-4 py-2.5 text-sm font-black text-white"
-                                  >
-                                    <FaSearch />
-                                    Buscar
-                                  </button>
                                 </div>
+
+                                {!productLoading && !productError ? (
+                                  <p className="mt-3 text-xs font-semibold text-gray-600" role="status">
+                                    {productChoices.length} producto(s) disponible(s) para {draft.gradeName}.
+                                  </p>
+                                ) : null}
 
                                 {productChoices.some(
                                   (choice) => choice.price_is_reference,
@@ -1512,8 +1511,8 @@ export default function CRMOpportunityProjectionSection({
                                 ) : null}
 
                                 {productLoading ? (
-                                  <p className="mt-4 text-sm font-bold text-gray-500">
-                                    Cargando productos...
+                                  <p className="mt-4 text-sm font-bold text-gray-500" role="status">
+                                    Buscando productos...
                                   </p>
                                 ) : (
                                   <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">
