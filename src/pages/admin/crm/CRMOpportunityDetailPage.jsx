@@ -512,7 +512,10 @@ export default function CRMOpportunityDetailPage() {
           ) : null}
 
           {activeTab === "projection" ? (
-            <CRMOpportunityProjectionSection opportunityId={id} />
+            <CRMOpportunityProjectionSection
+              opportunityId={id}
+              isClosed={Boolean(opportunity?.is_closed)}
+            />
           ) : null}
 
           {activeTab === "quotations" ? (
