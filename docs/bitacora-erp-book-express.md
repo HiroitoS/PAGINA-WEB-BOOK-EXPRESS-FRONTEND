@@ -1715,3 +1715,16 @@ Precios 2027 se actualizarán más adelante desde listas del proveedor; no alter
 - Mejora técnica: backend CRM rama crm/gestion-colegios acepta búsqueda por código de producto y SKU, además de nombre y serie. Commits f0799ed y f2e56da incluyen cambio y test de regresión.
 - Validación pendiente: ejecutar python manage.py check y python manage.py test crm.tests.test_projections; validar la búsqueda por nombre, serie, código y SKU sobre una oportunidad de prueba. Los cambios no se han desplegado automáticamente a Tecnoweb.
 - Mejora futura de importación: normalizar correctamente los valores «Sin Nivel» y exigir una línea comercial explícita para materiales complementarios, sin clasificar por defecto todos los accesos como escolares.
+
+## 09/12/2026 — CRM: últimos ajustes antes de pruebas de Almacén
+
+- Rama de trabajo: `feature/erp-p08-traslados-por-guia`. No se fusionó con `main` ni se desplegó a Tecnoweb.
+- Backend `crm/api/views.py`: búsqueda de productos en Proyección insensible a tildes y mayúsculas, reutilizando `_normalize_location_token` y conservando filtros de editorial, nivel, grado y línea comercial. Commit `daf0c31a`.
+- Backend `crm/tests/test_projections.py`: prueba de regresión para `ingles`, `INGLES`, `InGlÉs` y `matematica`. Commit `f8c2ef5a`.
+- Frontend `CRMOpportunityProjectionSection.jsx`: recuerda la primera editorial seleccionada para siguientes grados, permitiendo cambiarla para propuestas mixtas. Commit `1588b2a7`.
+- Frontend `CRMOpportunityQuotationSection.jsx`: el usuario puede introducir P.IE en soles, y se deriva el porcentaje de descuento I.E. (redondeado a dos decimales); se conserva la edición porcentual y el control ya existente de aprobaciones cuando supera 20 %. Commits `bf3cb4af`, `b66a7f2c`.
+- Corrección adicional: aplicar cambios por `projection_item`, no por posición visible, para evitar modificar libros incorrectos al filtrar niveles. Commit `b66a7f2c`.
+- Frontend `src/assets/brand/logo-book-express-aprobado.js`: sustituido el logo antiguo por versión refinada en fondo blanco, compartida por impresión de cotización y adopción. Commit `fd8e1f38`.
+- Regla de negocio conservada: utilidad verde requiere más de S/ 20 por unidad para texto escolar y más de S/ 5 para plan lector, considerando costos editoriales e incentivos; el P.IE o descuento, por sí solos, no son utilidad.
+- Verificación funcional pendiente: probar búsqueda con y sin tildes, editorial persistente, PVP S/ 90 y P.IE S/ 72 (=20 %), descuentos superiores al 20 % con aprobación, visualización del logo en cotización/adopción y cálculo completo de rentabilidad con costos reales.
+- Antes de pruebas integradas en Almacén: confirmar CI verde de backend/frontend y flujo adopción→distribución; las modificaciones de adopciones ya confirmadas requieren versión auditada y control de operaciones logísticas y **no quedan implementadas por estos ajustes**.
