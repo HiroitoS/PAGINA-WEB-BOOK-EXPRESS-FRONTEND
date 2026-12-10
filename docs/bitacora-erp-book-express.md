@@ -1,5 +1,11 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — CRM: búsqueda incremental y borrador comercial con costo pendiente [RAMA; CI POR VERIFICAR]
+
+Tras revisión de uso manual de proyección/cotización: `CRMOpportunityProjectionSection.jsx` busca productos mientras se escribe con espera de 350 ms y descarta resultados de solicitudes anteriores para evitar listados desactualizados (`9deb30ae`). `CRMOpportunityQuotationSection.jsx` deja guardar un **borrador** sin descuento editorial aún definido, coherente con `crm/services/quotations.py`, que admite condición editorial pendiente; también precisa el mensaje de validación por producto y mes de lectura (`fe8022b7`). No se altera descuento I.E., permisos, cálculos backend, APIs ni aprobaciones. No se debe enviar/aprobar económicamente una propuesta sin completar condiciones comerciales reales.
+
+Pendiente comprobar CI del último SHA y probar manualmente: búsqueda por nombre/área/serie, cambios rápidos de editorial y grado, guardado de borrador con descuento editorial pendiente, y validación de mes en Plan lector. El usuario solicita además cotización por nivel (Inicial/Primaria/Secundaria), selección del contacto destinatario, reglas de reaprobación por impacto económico, presentación comercial con una versión vigente e historial, modificaciones controladas de adopción y revisión de niveles por población/campaña. **Estas funcionalidades estructurales aún no se han implementado ni aprobado como flujo definitivo**. Logo de impresión pendiente de visto bueno; no sustituido. Sin cambios backend, main ni producción.
+
 ## 09/12/2026 — Advertencia prudente por depósitos asociados a varios colegios [CAMBIO EN RAMA; CI PENDIENTE]
 
 En `ERPDistribucionesPage.jsx` el aviso de `destination_school_conflict` antes afirmaba que se requería conciliación para toda nueva salida/devolución/venta. La señal sí indica entregas de distintos colegios asociadas a una ubicación, pero por sí sola no demuestra faltante, venta ni error de stock. Se reescribió el texto para pedir revisión de historial, validación de ubicación física y coordinación con Jefatura, sin omitir la política backend que protege ferias de distintos colegios. Commit `44a89417`; pendiente validación visual y CI. No hubo cambios de datos, backend, `main` ni producción.
