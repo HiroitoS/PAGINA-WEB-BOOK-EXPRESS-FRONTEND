@@ -717,6 +717,13 @@ export default function CRMOpportunityProjectionSection({
       return;
     }
 
+    // Recordar la primera editorial elegida para los siguientes grados.
+    // El usuario puede cambiarla después para propuestas mixtas.
+    if (!preferredEditorial && choice.editorial?.id) {
+      setPreferredEditorial(String(choice.editorial.id));
+      setProductEditorial(String(choice.editorial.id));
+    }
+
     updateDraft(draft.key, {
       selected: true,
       products: [
