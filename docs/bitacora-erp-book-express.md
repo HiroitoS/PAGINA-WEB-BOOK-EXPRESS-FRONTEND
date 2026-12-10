@@ -1,5 +1,15 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — Prioridad: cierre de flujo CRM, selección ágil de libros y prueba comercial [RAMA; QA PENDIENTE]
+
+El usuario priorizó terminar el recorrido comercial (población, proyección, catálogo, cotización parcial, selección de contacto, aceptación y adopción) antes de continuar refinando el logotipo. Se mantiene la separación: Django valida y guarda los cambios de negocio; React solo presenta formularios y consultas; la cotización por nivel y el contacto por documento ya cuentan con modificaciones backend + frontend previas. No se tocará `main` ni producción.
+
+**Cambio realizado ahora:** en `src/components/admin/crm/CRMOpportunityProjectionSection.jsx` se eliminó el botón «Buscar» redundante en el selector de productos; la búsqueda sigue siendo incremental con espera de 350 ms y descarte de respuestas antiguas, conservando filtros por editorial, grado y línea comercial. Se añadió texto instructivo y recuento de productos, más un estado de carga claro; commit `a0cc0940` (pendiente de validación CI en el momento del registro).
+
+**Próxima aceptación en navegador:** 1) oportunidad ficticia abierta (no una adopción ya cerrada); 2) crear proyección eligiendo únicamente los grados pertinentes; 3) buscar por fragmentos de nombre/área/serie sin pulsar Enter; 4) agregar/quitar libros verificando que no se dupliquen; 5) guardar; 6) crear cotización solo de Inicial o Primaria, elegir contacto activo de ese colegio y comprobar impresión; 7) comprobar reglas económicas y aceptación; 8) registrar adopción con contacto autorizante distinto cuando corresponda; 9) llevar el acuerdo al plan logístico sin generar salidas automáticas.
+
+**Pendientes prioritarios estructurales:** revisar duplicados reales de producto por grado y clasificación de licencias digitales; adopción confirmada requiere modificación trazable con permisos e impacto en distribución; UX de versiones y validación de impresos; validar CI y pruebas automáticas CRM. No dar por cerrado el flujo sin los casos anteriores.
+
 ## 09/12/2026 — CRM: logo aprobado y niveles institucionales [RAMA; ACEPTACIÓN MANUAL PENDIENTE]
 
 El usuario probó un colegio de demostración 2027 y solicitó: evitar que «Primaria» parezca agregada automáticamente cuando desea trabajar solo Inicial; sustituir el logo de cotización y adopción por el logotipo aprobado; evitar textos técnicos como «pendiente de implementar» y poder modificar una adopción confirmada.
