@@ -290,7 +290,9 @@ export default function SchoolInstitutionalPopulationSection({
   const visibleRows = useMemo(() => {
     const sourceRows = editing ? rows : buildRows(school);
 
-    return [...sourceRows].sort((a, b) => {
+    return [...sourceRows]
+      .filter((row) => editing || row.status !== "not_applicable")
+      .sort((a, b) => {
       const orderA = LEVEL_ORDER[normalizeText(a.levelName)] ?? 99;
       const orderB = LEVEL_ORDER[normalizeText(b.levelName)] ?? 99;
 
