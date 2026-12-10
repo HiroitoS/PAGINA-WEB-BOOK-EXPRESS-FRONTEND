@@ -1,5 +1,17 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — CRM: prueba Gotitas de Rocío y modificación de adopción [DECISIÓN FUNCIONAL PENDIENTE DE IMPLEMENTACIÓN]
+
+La prueba manual en `/admin/crm/oportunidades/8` confirmó la búsqueda incremental en la proyección, cotización v3 de tres productos de Inicial por 60 unidades (PVP S/900; precio colegio S/720), aceptación y presencia de los tres productos al registrar adopción. El usuario propone permitir cambios posteriores al cierre sin duplicar colegio ni oportunidad.
+
+**Recomendación arquitectónica:** conservar una sola oportunidad por negociación/campaña y un único acuerdo/adopción **vigente**, con historial de cotizaciones y adopciones. La funcionalidad futura «Solicitar modificación de adopción» debe abrir una revisión comercial vinculada al acuerdo original y a la misma oportunidad; no editar/sobrescribir la adopción ya firmada ni crear automáticamente otra oportunidad. Se podrá reutilizar la proyección vigente como punto de partida, negociar diferencias, aplicar reaprobación por cambios de riesgo económico y emitir nueva adopción vigente al confirmar autorización. La adopción anterior permanece histórica.
+
+**Dependencia imprescindible de Almacén:** `warehouse/api_distribution.py` vincula distribuciones con `adoption_id` y filtra `Adoption.is_current=True` para nuevas salidas. Antes de sustituir una adopción vigente, identificar pedidos y distribuciones ya vinculadas y bloquear cambios que contradigan despachos/recepciones sin reconciliación física. No eliminar ni cambiar `adoption_id` de operaciones históricas; ajustar solo los saldos pendientes mediante movimiento real y auditado. Si la adopción aún no tiene distribución, su modificación será más sencilla.
+
+**Diseño de UX:** acción única «Solicitar cambio de acuerdo» en adopción confirmada, motivo obligatorio, resumen de diferencias y estados «Solicitado / En revisión / Aprobado / Actualizado»; permisos de asesor, jefe y administrador por rol; sin mensajes técnicos de backend. La opción «Reabrir» en cotización aceptada sin adopción sigue su flujo actual. La modificación posadopción NO está implementada todavía. Se requiere modelado, API, controles de permisos, pruebas Django de integridad y frontend antes de habilitarla.
+
+**Marca pendiente:** el usuario aprobó como logo definitivo `logotipo_book_express_refinado.png`, letras negras y símbolo rojo sobre blanco, distinto del antiguo recurso generado con fondo negro. Los impresos existentes aún apuntan a `logo-book-express-aprobado.js`, que contiene la versión anterior; debe sustituirse por el archivo refinado real y validarse en las vistas de cotización y adopción. No afirmar cierre gráfico hasta comprobarlo. Sin cambios a `main` ni Tecnoweb.
+
 ## 09/12/2026 — Prioridad: cierre de flujo CRM, selección ágil de libros y prueba comercial [RAMA; QA PENDIENTE]
 
 El usuario priorizó terminar el recorrido comercial (población, proyección, catálogo, cotización parcial, selección de contacto, aceptación y adopción) antes de continuar refinando el logotipo. Se mantiene la separación: Django valida y guarda los cambios de negocio; React solo presenta formularios y consultas; la cotización por nivel y el contacto por documento ya cuentan con modificaciones backend + frontend previas. No se tocará `main` ni producción.
