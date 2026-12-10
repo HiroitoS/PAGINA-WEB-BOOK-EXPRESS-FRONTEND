@@ -1739,3 +1739,5 @@ Precios 2027 se actualizarán más adelante desde listas del proveedor; no alter
 - Nuevas pruebas Django en `catalog/tests.py`: equivalencias, dry-run, protección de respaldo, aplicación conservadora e idempotencia. Commit `37e3add4`.
 - El código está subido **solo** a `feature/erp-p08-traslados-por-guia`. La base de datos local del usuario **todavía no ha sido modificada** por estos commits: queda pendiente sincronización, respaldo, ejecución controlada y validación real en PostgreSQL.
 - Pendientes antes de declarar cerrado: verificar CI del último commit; ejecutar comando de diagnóstico y aplicar con respaldo local, comprobar conteos por grado y que Santillana aparezca en Proyección; auditar casos ambiguos de Secundaria/Primaria, multigrado y productos sin nivel. No importar de nuevo 1,557 registros indiscriminadamente.
+
+- Prueba adicional de importación Excel con un producto Santillana clasificado como `TRES AÑOS`: debe reutilizar `3 AÑOS` sin crear otro Grade. Backend commit `9c451ff5`.
