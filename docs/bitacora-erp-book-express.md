@@ -1728,3 +1728,14 @@ Precios 2027 se actualizarán más adelante desde listas del proveedor; no alter
 - Regla de negocio conservada: utilidad verde requiere más de S/ 20 por unidad para texto escolar y más de S/ 5 para plan lector, considerando costos editoriales e incentivos; el P.IE o descuento, por sí solos, no son utilidad.
 - Verificación funcional pendiente: probar búsqueda con y sin tildes, editorial persistente, PVP S/ 90 y P.IE S/ 72 (=20 %), descuentos superiores al 20 % con aprobación, visualización del logo en cotización/adopción y cálculo completo de rentabilidad con costos reales.
 - Antes de pruebas integradas en Almacén: confirmar CI verde de backend/frontend y flujo adopción→distribución; las modificaciones de adopciones ya confirmadas requieren versión auditada y control de operaciones logísticas y **no quedan implementadas por estos ajustes**.
+
+
+## 10/12/2026 — Normalización conservadora de grados del catálogo
+
+- Diagnóstico confirmado por consultas locales del usuario: PostgreSQL contiene 362 libros de Bruño y 1,195 de Santillana. Santillana tiene 989 clasificados como `school_text`. Las demás editoriales aún no figuran en esta base local.
+- Grados duplicados confirmados: `TRES AÑOS` (ID 11) vs `3 AÑOS` (ID 28); `CUATRO AÑOS` (ID 2) vs `4 AÑOS` (ID 29); `CINCO AÑOS` (ID 1) vs `5 AÑOS` (ID 30). Hay combinaciones inusuales nivel/grado que **NO** deben remapearse automáticamente.
+- Backend: `catalog/services/grade_normalization.py` establece equivalencias inequívocas de Inicial para nuevas importaciones Excel; `catalog/services/importar_productos_excel.py` las aplica al resolver Grade, evitando nuevos duplicados. Commits `8bffe0a2`, `aa9409e1`.
+- Comando `python manage.py normalize_catalog_grades` presenta un diagnóstico sin escribir. `--apply --backup-confirmed` solo debe ejecutarse después de realizar y verificar respaldo externo de PostgreSQL. Actualiza únicamente `Product.grade_id` para libros con nivel explícito Inicial; **NO** elimina registros Grade, modifica niveles dudosos, cambia códigos, precios, productos, historial CRM ni almacén. Commit `dc746f99`.
+- Nuevas pruebas Django en `catalog/tests.py`: equivalencias, dry-run, protección de respaldo, aplicación conservadora e idempotencia. Commit `37e3add4`.
+- El código está subido **solo** a `feature/erp-p08-traslados-por-guia`. La base de datos local del usuario **todavía no ha sido modificada** por estos commits: queda pendiente sincronización, respaldo, ejecución controlada y validación real en PostgreSQL.
+- Pendientes antes de declarar cerrado: verificar CI del último commit; ejecutar comando de diagnóstico y aplicar con respaldo local, comprobar conteos por grado y que Santillana aparezca en Proyección; auditar casos ambiguos de Secundaria/Primaria, multigrado y productos sin nivel. No importar de nuevo 1,557 registros indiscriminadamente.
