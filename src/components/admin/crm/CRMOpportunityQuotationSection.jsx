@@ -975,10 +975,10 @@ export default function CRMOpportunityQuotationSection({
     setFinancialPreviewLoading(false);
   }
 
-  function updateDraftItem(index, field, value) {
+  function updateDraftItem(projectionItemId, field, value) {
     setDraftItems((current) =>
-      current.map((item, itemIndex) =>
-        itemIndex === index
+      current.map((item) =>
+        String(item.projection_item) === String(projectionItemId)
           ? {
               ...item,
               [field]: value,
@@ -2514,7 +2514,7 @@ export default function CRMOpportunityQuotationSection({
               </section>
 
               <div className="mt-5 space-y-3">
-                {includedDraftItems.map((item, index) => {
+                {includedDraftItems.map((item) => {
                   if (visibleDraftLevel && item.level_name !== visibleDraftLevel) return null;
                   const priceYear = Number(item.price_year_snapshot);
                   const campaignYear = Number(projection?.campaign_year_snapshot);
@@ -2608,8 +2608,8 @@ export default function CRMOpportunityQuotationSection({
                             value={item.school_discount_percent}
                             onChange={(event) =>
                               updateDraftItem(
-                                index,
-                                "school_discount_percent",
+                                    item.projection_item,
+"school_discount_percent",
                                 event.target.value,
                               )
                             }
@@ -2641,8 +2641,8 @@ export default function CRMOpportunityQuotationSection({
                                 (1 - offeredPrice / pvp) * 10000,
                               ) / 100;
                               updateDraftItem(
-                                index,
-                                "school_discount_percent",
+                                    item.projection_item,
+"school_discount_percent",
                                 String(calculatedDiscount),
                               );
                             }}
@@ -2663,8 +2663,8 @@ export default function CRMOpportunityQuotationSection({
                               value={item.reading_month}
                               onChange={(event) =>
                                 updateDraftItem(
-                                  index,
-                                  "reading_month",
+                                    item.projection_item,
+"reading_month",
                                   event.target.value,
                                 )
                               }
@@ -2716,8 +2716,8 @@ export default function CRMOpportunityQuotationSection({
                                 value={item.supplier_discount_percent}
                                 onChange={(event) =>
                                   updateDraftItem(
-                                    index,
-                                    "supplier_discount_percent",
+                                    item.projection_item,
+"supplier_discount_percent",
                                     event.target.value,
                                   )
                                 }
@@ -2748,8 +2748,8 @@ export default function CRMOpportunityQuotationSection({
                                 value={item.commission_mode}
                                 onChange={(event) =>
                                   updateDraftItem(
-                                    index,
-                                    "commission_mode",
+                                    item.projection_item,
+"commission_mode",
                                     event.target.value,
                                   )
                                 }
@@ -2769,8 +2769,8 @@ export default function CRMOpportunityQuotationSection({
                                 value={item.commission_amount}
                                 onChange={(event) =>
                                   updateDraftItem(
-                                    index,
-                                    "commission_amount",
+                                    item.projection_item,
+"commission_amount",
                                     event.target.value,
                                   )
                                 }
