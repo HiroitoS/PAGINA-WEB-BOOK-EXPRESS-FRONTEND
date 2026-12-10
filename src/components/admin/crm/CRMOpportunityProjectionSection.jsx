@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FaBook,
-  FaEdit,
   FaLayerGroup,
   FaPlus,
   FaSave,
@@ -268,6 +267,7 @@ function getProjectionGroups(projection) {
 
 export default function CRMOpportunityProjectionSection({
   opportunityId,
+  isClosed = false,
 }) {
   const [projectionBase, setProjectionBase] = useState(null);
   const [projection, setProjection] = useState(null);
@@ -276,7 +276,7 @@ export default function CRMOpportunityProjectionSection({
   const [successMessage, setSuccessMessage] = useState("");
 
   const [panelOpen, setPanelOpen] = useState(false);
-  const [startingFresh, setStartingFresh] = useState(false);
+  const [copyExisting, setCopyExisting] = useState(false);
   const [drafts, setDrafts] = useState([]);
   const [activeServiceId, setActiveServiceId] = useState("");
   const [commercialLine, setCommercialLine] = useState("school_text");
@@ -439,17 +439,20 @@ export default function CRMOpportunityProjectionSection({
     [projectionBase],
   );
 
-  function openEditor(startFresh = false) {
-    if (startFresh && !window.confirm(
-      "Crearás una nueva versión de la proyección sin los libros anteriores. "
-      + "Las cotizaciones y adopciones ya registradas conservarán sus datos históricos. ¿Continuar?",
-    )) {
+  function openEditor() {
+    if (isClosed) {
       return;
     }
-    const nextDrafts = buildDrafts(projectionBase, startFresh ? null : projection);
-    setStartingFresh(startFresh);
-    const firstServiceId = nextDrafts[0]?.serviceId;
+    setCopyExisting(false);
+    prepareEditor(false);
+  }
 
+  function prepareEditor(copyPrevious) {
+    const nextDrafts = buildDrafts(
+      projectionBase,
+      copyPrevious ? projection : null,
+    );
+    const firstServiceId = nextDrafts[0]?.serviceId;
     const existingEditorialIds = new Set(
       nextDrafts
         .flatMap((draft) => draft.products)
@@ -465,11 +468,11 @@ export default function CRMOpportunityProjectionSection({
         : "",
     );
     setCommercialLine(
-      ["school_text", "reading_plan"].includes(projection?.commercial_line)
+      copyPrevious && ["school_text", "reading_plan"].includes(projection?.commercial_line)
         ? projection.commercial_line
         : "school_text",
     );
-    setNotes(startFresh ? "" : projection?.notes || "");
+    setNotes(copyPrevious ? projection?.notes || "" : "");
     setPanelError("");
     setProductTargetKey("");
     setProductChoices([]);
@@ -479,6 +482,11 @@ export default function CRMOpportunityProjectionSection({
     setProductError("");
     setSuccessMessage("");
     setPanelOpen(true);
+  }
+
+  function handleCopyExistingChange(checked) {
+    setCopyExisting(checked);
+    prepareEditor(checked);
   }
 
   function closeEditor() {
@@ -856,22 +864,24 @@ export default function CRMOpportunityProjectionSection({
             </p>
           </div>
 
-          {availablePopulationCount > 0 ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {projection ? (
-                <button type="button" onClick={() => openEditor(true)}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm font-black text-gray-800 hover:bg-gray-50">
-                  <FaPlus /> Nueva proyección desde cero
-                </button>
-              ) : null}
-              <button type="button" onClick={() => openEditor(false)}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-950 px-4 py-2.5 text-sm font-black text-white transition hover:bg-gray-800">
-                <FaEdit />
-                {projection ? "Editar proyección" : "Crear proyección"}
-              </button>
-            </div>
+          {!isClosed && availablePopulationCount > 0 ? (
+            <button
+              type="button"
+              onClick={openEditor}
+              className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-red-700 px-4 py-2.5 text-sm font-black text-white transition hover:bg-red-800 sm:self-center"
+            >
+              <FaPlus />
+              Nueva proyección
+            </button>
           ) : null}
         </div>
+
+        {isClosed ? (
+          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900" role="status">
+            <p className="font-black">Oportunidad cerrada: proyección en consulta.</p>
+            <p className="mt-1">Esta propuesta se conserva como parte del acuerdo registrado. No se pueden crear ni editar proyecciones mientras la oportunidad esté cerrada. Los cambios posteriores a una adopción requieren una modificación comercial controlada, aún pendiente de implementar.</p>
+          </div>
+        ) : null}
 
         {successMessage ? (
           <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
@@ -1069,7 +1079,7 @@ export default function CRMOpportunityProjectionSection({
                   CRM comercial
                 </p>
                 <h2 className="mt-1 text-2xl font-black text-gray-950">
-                  {projection && !startingFresh ? "Editar proyección" : "Nueva proyección"}
+                  Nueva proyección
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
                   {projectionBase?.campaign?.name || "Campaña comercial"}
@@ -1091,6 +1101,24 @@ export default function CRMOpportunityProjectionSection({
               className="flex min-h-0 flex-1 flex-col"
             >
               <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+                {projection ? (
+                  <label className="mb-4 flex cursor-pointer items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
+                    <input
+                      type="checkbox"
+                      checked={copyExisting}
+                      onChange={(event) => handleCopyExistingChange(event.target.checked)}
+                      className="mt-1 size-4 accent-red-700"
+                    />
+                    <span>
+                      <span className="block text-sm font-black text-gray-900">
+                        Usar los libros de la proyección anterior como punto de partida
+                      </span>
+                      <span className="mt-1 block text-xs leading-5 text-gray-600">
+                        Desmarcado: empiezas sin libros anteriores. Marcado: copias los grados y libros para ajustarlos. En ambos casos se crea una nueva versión y se conserva el historial.
+                      </span>
+                    </span>
+                  </label>
+                ) : null}
                 {panelError ? (
                   <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
                     {panelError}
