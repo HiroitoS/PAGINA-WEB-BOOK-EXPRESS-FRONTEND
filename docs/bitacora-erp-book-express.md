@@ -1,5 +1,18 @@
 # Bitácora de continuidad — ERP Book Express
 
+## 09/12/2026 — CRM: única acción de proyección y respeto de oportunidad cerrada [RAMA; QA MANUAL PENDIENTE]
+
+Observaciones del usuario al probar el colegio ficticio Adventista (oportunidad 7): duplicidad de botones «Nueva proyección desde cero»/«Editar proyección», disposición desalineada, confirmación nativa del navegador y apertura de editor que al guardar fallaba con «No se puede proyectar una oportunidad cerrada». Análisis: `create_commercial_projection_revision` bloquea correctamente oportunidades con `is_closed=True`; la interfaz no consultaba ese estado y permitía intentar una operación inválida.
+
+Se corrigió frontend en rama `feature/erp-p08-traslados-por-guia`:
+- `CRMOpportunityDetailPage.jsx`: entrega `opportunity.is_closed` al panel de proyección (`8e75f168`).
+- `CRMOpportunityProjectionSection.jsx`: una sola acción «Nueva proyección» para oportunidades abiertas, con alineación y color corporativo; por defecto crea una nueva versión **sin arrastrar productos**. Dentro del mismo formulario, casilla explícita para copiar como base la proyección vigente y luego modificarla, sin botón duplicado en la cabecera (`95f83ad2`). En oportunidades cerradas no ofrece acciones de edición y muestra aviso institucional de consulta histórica; no se intenta guardar por error. No se cambia el backend, se mantiene la restricción existente.
+- Eliminada confirmación `window.confirm` de cambio de línea comercial en favor de confirmación visible integrada en el formulario, con opción conservar la selección o cambiar y quitar libros (`19b83722`). La confirmación nativa de «Nueva proyección desde cero» desapareció porque ese botón fue sustituido.
+
+**Decisión arquitectónica:** permitir modificar una adopción ya confirmada o reabrir una oportunidad cerrada requiere flujo explícito de modificación comercial, revisión de documentos, autorizaciones y efectos sobre Almacén; NO desbloquear indiscriminadamente el backend para permitir nuevas proyecciones. La opción de copiar libros es para oportunidades abiertas. La oportunidad Adventista ya cerrada debe conservarse para pruebas de lectura/impresión, no usarse para crear nuevas proyecciones hasta implementar en forma controlada el cambio posterior.
+
+**Pruebas siguientes:** confirmar CI frontend, actualizar rama en laptop y verificar: 1) oportunidad 7 cerrada presenta aviso y ningún botón para editar; 2) oportunidad abierta muestra una sola acción «Nueva proyección»; 3) formulario nuevo comienza sin libros; 4) casilla para copiar libros antiguos si existe proyección; 5) cambio de línea con productos muestra confirmación dentro del panel; 6) el historial de versiones previas se conserva. Sin merge a main ni despliegue a Tecnoweb.
+
 ## 09/12/2026 — CRM: alcance real de cotización por niveles [RAMA; E2E PENDIENTE]
 
 A partir de prueba manual Adventista, se distinguió el filtro visual de productos frente al alcance **real** de una cotización: antes, la cotización se creaba con todos los productos de la proyección vigente y no permitía excluir Primaria al cotizar solo Inicial. Se añadieron selecciones explícitas de nivel en el formulario de nueva cotización, con totales y descuentos en bloque calculados únicamente sobre los niveles incluidos (frontend `75e3c284`). El payload incluye IDs de productos proyectados seleccionados. Backend admite opcionalmente esa selección y verifica pertenencia a la proyección, conservando compatibilidad con solicitudes anteriores que omitan este campo (servicio `023b1831`, serializer `762c0ac9`, API `15c51e18`). Se añadió regresión de productos excluidos y selección inválida (`ba35fe42`).
