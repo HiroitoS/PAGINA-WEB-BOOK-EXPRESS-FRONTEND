@@ -1774,3 +1774,6 @@ Precios 2027 se actualizarán más adelante desde listas del proveedor; no alter
 
 - Protección adicional: `purchasing/order_creation.py` rechaza generar pedidos desde la versión anterior mientras `adoption_revision_open=True` (backend `f0324486`).
 - CI frontend del commit `c453bd09`: **SUCCESS**, incluyendo ESLint/React Compiler, pruebas de CRM y compilación Vite. Una incompatibilidad de dependencias manuales en `useMemo` fue corregida. Backend aún con tests integrales en ejecución a la fecha de registro.
+
+- Ampliación refinada con cancelación segura: `POST /adoptions/cancel-revision/` descarta cotizaciones en curso, restaura la proyección anterior y mantiene la adopción vigente sin modificar. Interfaz «Cancelar ampliación» y prueba Django para restauración de versión anterior. Commits backend `7959c8c0`, `d9e4dbf8`, `a3e82dd4`; frontend `b20b5bff`, `6a71806b`.
+- Regla explícita: **la ampliación dentro de la misma oportunidad solo aplica ANTES de crear cualquier pedido o distribución**; incluso si el pedido está en borrador. Cualquier cambio posterior requiere un flujo de adenda separado, todavía pendiente. No alterar manualmente pedidos, stock ni adopciones previas.
