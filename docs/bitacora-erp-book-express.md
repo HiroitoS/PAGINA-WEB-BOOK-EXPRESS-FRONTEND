@@ -1741,3 +1741,15 @@ Precios 2027 se actualizarán más adelante desde listas del proveedor; no alter
 - Pendientes antes de declarar cerrado: verificar CI del último commit; ejecutar comando de diagnóstico y aplicar con respaldo local, comprobar conteos por grado y que Santillana aparezca en Proyección; auditar casos ambiguos de Secundaria/Primaria, multigrado y productos sin nivel. No importar de nuevo 1,557 registros indiscriminadamente.
 
 - Prueba adicional de importación Excel con un producto Santillana clasificado como `TRES AÑOS`: debe reutilizar `3 AÑOS` sin crear otro Grade. Backend commit `9c451ff5`.
+
+
+## 10/12/2026 — Filtro estricto por grado y reglas pendientes de ampliación de adopción
+
+- El endpoint `crm/api/views.py:projection_products` antes incluía productos sin grado (`grade__isnull=True`) para cualquier grado seleccionado. Ahora exige `grade_id` exacto; mantiene la compatibilidad por nivel, pero no ofrece libros sin clasificación de grado. Commit backend `b3f1777d`.
+- Regresión en `crm/tests/test_projections.py`: un libro del grado seleccionado aparece, pero uno de otro grado y uno sin grado quedan fuera. Commit `03dfd184`.
+- Observación de datos: nombres de libros como «Emprendedores 1» en 3° pueden proceder de clasificación errónea del producto. El filtro por identificador no debe inferir grado desde el título; requiere auditoría de catálogo.
+- Confirmado en backend: descuento estándar 20 %, mayor requiere aprobación supervisora antes del envío; descuento editorial sólo supervisión. `send_commercial_quotation` exige descuento editorial y precio válido de campaña.
+- **No declarar cerrado aún el alcance CRM de adopciones**: se bloquea nueva cotización tras una aceptada, se bloquea reconducción de negociación si hay adopción vigente, y se bloquea segunda adopción vigente. Falta diseñar/implementar ampliación en la misma oportunidad con versión y estado de abastecimiento.
+- Riesgo de permisos: `CommercialQuotationItemSerializer` actualmente expone campos internos como `supplier_cost`, `supplier_discount_percent` y márgenes en respuestas del CRM; revisar filtrado por rol en backend, no solo ocultar controles React.
+- Regla propuesta para fase siguiente: ampliación en la misma oportunidad sin rehacer prospecto/visita; conservar adopción confirmada como snapshot; emitir revisión/adenda vinculada y diferencias, determinar bloqueo por **pedido real al proveedor** y otras reservas/despachos de almacén; exigir autorización jefe donde corresponda. No se implementó la adenda en esta entrega.
+- Pruebas de recepción/almacén quedan pendientes después de validar CI y sincronización de backend.
