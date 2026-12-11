@@ -514,7 +514,9 @@ export default function CRMOpportunityDetailPage() {
           {activeTab === "projection" ? (
             <CRMOpportunityProjectionSection
               opportunityId={id}
-              isClosed={Boolean(opportunity?.is_closed)}
+              isClosed={Boolean(
+                opportunity?.is_closed && !opportunity?.adoption_revision_open
+              )}
             />
           ) : null}
 
@@ -522,11 +524,14 @@ export default function CRMOpportunityDetailPage() {
             <CRMOpportunityQuotationSection
               opportunityId={id}
               onOpportunityChanged={refreshWorkspace}
+              revisionOpen={Boolean(opportunity?.adoption_revision_open)}
+              revisionStartedAt={opportunity?.adoption_revision_started_at}
               onGoToAdoption={() => setActiveTab("adoption")}
               onGoToProjection={() => setActiveTab("projection")}
-              hasCurrentAdoption={adoptions.some(
-                (adoption) => adoption.is_current,
-              )}
+              hasCurrentAdoption={
+                adoptions.some((adoption) => adoption.is_current)
+                && !opportunity?.adoption_revision_open
+              }
             />
           ) : null}
 
@@ -535,6 +540,7 @@ export default function CRMOpportunityDetailPage() {
               opportunity={opportunity}
               adoptions={adoptions}
               onAdoptionConfirmed={refreshWorkspace}
+              onGoToProjection={() => setActiveTab("projection")}
             />
           ) : null}
 
