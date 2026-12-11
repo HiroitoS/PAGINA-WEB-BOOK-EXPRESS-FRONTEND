@@ -10,6 +10,7 @@ import {
   confirmCRMOpportunityAdoption,
   getCRMOpportunityQuotations,
   getCRMSchoolContacts,
+  startCRMOpportunityAdoptionRevision,
 } from "../../../api/crmApi";
 
 function normalizeList(data) {
@@ -160,6 +161,7 @@ export default function CRMOpportunityAdoptionSection({
   opportunity,
   adoptions,
   onAdoptionConfirmed,
+  onGoToProjection,
 }) {
   const [quotations, setQuotations] = useState([]);
   const [contacts, setContacts] = useState([]);
@@ -171,10 +173,25 @@ export default function CRMOpportunityAdoptionSection({
   const [signedAt, setSignedAt] = useState("");
   const [notes, setNotes] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [revisionReason, setRevisionReason] = useState("");
+  const [revisionSaving, setRevisionSaving] = useState(false);
 
   const acceptedQuotations = useMemo(
-    () => quotations.filter((quotation) => quotation.status === "accepted"),
-    [quotations],
+    () => quotations.filter((quotation) =>
+      quotation.status === "accepted"
+      && (
+        !opportunity?.adoption_revision_open
+        || (
+          opportunity.adoption_revision_started_at
+          && new Date(quotation.created_at).getTime()
+            >= new Date(opportunity.adoption_revision_started_at).getTime()
+        )
+      )),
+    [
+      quotations,
+      opportunity?.adoption_revision_open,
+      opportunity?.adoption_revision_started_at,
+    ],
   );
 
   const currentAdoption = useMemo(
@@ -280,6 +297,33 @@ export default function CRMOpportunityAdoptionSection({
     setDrawerOpen(false);
   }
 
+  async function handleStartRevision() {
+    if (revisionReason.trim().length < 5 || revisionSaving) {
+      setErrorMessage("Indica un motivo de al menos cinco caracteres.");
+      return;
+    }
+    setRevisionSaving(true);
+    setErrorMessage("");
+    try {
+      await startCRMOpportunityAdoptionRevision(
+        opportunity.id,
+        revisionReason.trim(),
+      );
+      setRevisionReason("");
+      onAdoptionConfirmed?.();
+      onGoToProjection?.();
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(
+          error,
+          "No se pudo iniciar la ampliación de la adopción.",
+        ),
+      );
+    } finally {
+      setRevisionSaving(false);
+    }
+  }
+
   async function handleConfirmAdoption() {
     if (!quotationId) {
       setErrorMessage("Selecciona la cotización aceptada.");
@@ -364,7 +408,8 @@ export default function CRMOpportunityAdoptionSection({
             </p>
           </div>
 
-          {!currentAdoption && acceptedQuotations.length > 0 ? (
+          {(!currentAdoption || opportunity?.adoption_revision_open)
+          && acceptedQuotations.length > 0 ? (
             <button
               type="button"
               onClick={openDrawer}
@@ -377,13 +422,64 @@ export default function CRMOpportunityAdoptionSection({
           ) : null}
         </div>
 
+        {currentAdoption && !opportunity?.adoption_revision_open ? (
+          <div className="mt-4 rounded-2xl border border-gray-200 bg-gray-50 p-4">
+            <p className="text-sm font-black text-gray-950">
+              ¿El colegio ampliará o modificará la adopción?
+            </p>
+            <p className="mt-1 text-xs leading-5 text-gray-600">
+              Puedes trabajar una nueva proyección y cotización en esta
+              oportunidad. Se comprobará que no haya pedidos ni distribuciones
+              asociados a la adopción.
+            </p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                value={revisionReason}
+                onChange={(event) => setRevisionReason(event.target.value)}
+                maxLength={2000}
+                placeholder="Motivo de la ampliación o modificación"
+                aria-label="Motivo de la ampliación"
+                className="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-red-600"
+              />
+              <button
+                type="button"
+                onClick={handleStartRevision}
+                disabled={revisionSaving || revisionReason.trim().length < 5}
+                className="rounded-xl bg-gray-950 px-4 py-2 text-sm font-black text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {revisionSaving ? "Verificando..." : "Ampliar adopción"}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {opportunity?.adoption_revision_open ? (
+          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <p className="font-black">Ampliación en preparación</p>
+            <p className="mt-1">
+              La versión anterior sigue vigente mientras se prepara una nueva
+              proyección, cotización y adopción confirmada.
+            </p>
+            <button
+              type="button"
+              onClick={() => onGoToProjection?.()}
+              className="mt-3 rounded-xl border border-amber-400 bg-white px-3 py-2 text-xs font-black text-amber-950"
+            >
+              Ir a proyección
+            </button>
+          </div>
+        ) : null}
+
         {errorMessage ? (
           <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
             {errorMessage}
           </div>
         ) : null}
 
-        {!currentAdoption && acceptedQuotations.length === 0 ? (
+        {!currentAdoption
+        && !opportunity?.adoption_revision_open
+        && acceptedQuotations.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-dashed border-gray-300 bg-gray-50 px-5 py-8 text-center">
             <p className="font-black text-gray-950">
               Aún no hay una cotización aceptada
@@ -395,7 +491,7 @@ export default function CRMOpportunityAdoptionSection({
           </div>
         ) : null}
 
-        {!currentAdoption
+        {(!currentAdoption || opportunity?.adoption_revision_open)
         && acceptedQuotations.length > 0
         && !opportunity?.owner ? (
           <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -409,7 +505,7 @@ export default function CRMOpportunityAdoptionSection({
           </div>
         ) : null}
 
-        {!currentAdoption
+        {(!currentAdoption || opportunity?.adoption_revision_open)
         && acceptedQuotations.length > 0
         && contacts.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -423,7 +519,8 @@ export default function CRMOpportunityAdoptionSection({
           </div>
         ) : null}
 
-        {!currentAdoption && latestAcceptedQuotation ? (
+        {(!currentAdoption || opportunity?.adoption_revision_open)
+        && latestAcceptedQuotation ? (
           <div className="mt-4 overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-50/40">
             <div className="flex flex-col justify-between gap-2 border-b border-emerald-200 px-4 py-3 sm:flex-row sm:items-center">
               <div>
