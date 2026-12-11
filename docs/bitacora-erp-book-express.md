@@ -1780,3 +1780,5 @@ Precios 2027 se actualizarán más adelante desde listas del proveedor; no alter
 
 - Consistencia concurrente entre CRM y ERP: revisión bloquea la fila de adopción vigente (`select_for_update`), Compras no permite pedidos con revisión abierta y el alta de `DistributionOperation` tampoco permite nuevas distribuciones durante una ampliación. Commits `8cde2335`, `08939b48`.
 - Se detectaron dos errores **en la prueba** de integración CRM por ausencia de `service_date` obligatoria para modalidad punto de venta. Corregido el fixture en `crm/tests/test_quotations.py` (commit `3282b4b5`). No confundir un CI rojo previo con el resultado del último commit. Pendiente validación de CI final antes de dar cierre.
+
+- Refinamiento de concurrencia: `purchasing/order_creation.py` limita el `select_for_update` a la adopción sin bloquear automáticamente colegio/campaña/oportunidad, y la revisión bloquea únicamente la oportunidad antes de bloquear la adopción. Evita inversión de orden de bloqueos entre Compras y ampliación comercial. Commits `830eb80e`, `6c1b1bf9`.
