@@ -537,6 +537,8 @@ export default function CRMOpportunityQuotationSection({
   onGoToAdoption,
   onGoToProjection,
   hasCurrentAdoption = false,
+  revisionOpen = false,
+  revisionStartedAt = null,
 }) {
   const { hasPermission, hasRole } = useAuth();
   const canApproveDiscount =
@@ -1319,7 +1321,16 @@ export default function CRMOpportunityQuotationSection({
             </p>
           </div>
 
-          {!editableDraft && !acceptedQuotation ? (
+          {!editableDraft && (
+            !acceptedQuotation
+            || (
+              revisionOpen
+              && revisionStartedAt
+              && projection?.created_at
+              && new Date(projection.created_at).getTime()
+                >= new Date(revisionStartedAt).getTime()
+            )
+          ) ? (
             <button
               type="button"
               onClick={() => openQuotationDrawer()}
