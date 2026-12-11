@@ -1771,3 +1771,6 @@ Precios 2027 se actualizarán más adelante desde listas del proveedor; no alter
 **Verificaciones y límites antes de producción:** comprobar el resultado del CI Django/PostgreSQL y frontend; sincronizar ramas locales y ejecutar migración; probar manualmente perfiles Asesor/Jefe/Administrador, ampliación de Inicial a Primaria, aprobación 20 %/mayor de 20 %, emisión de documentos y conexión con Almacén. No se ejecutó una migración en la base de datos local de Windows. No se implementaron adendas de adopciones con pedidos o despachos existentes, ni un botón de cancelación de revisión; estos casos quedan expresamente pendientes y no deben declararse cerrados.
 
 **Siguiente actividad:** pruebas integrales de Recepción de mercadería con compras, remisiones, conteo por código de producto y trazabilidad de colegios, feria/consignación/punto de venta.
+
+- Protección adicional: `purchasing/order_creation.py` rechaza generar pedidos desde la versión anterior mientras `adoption_revision_open=True` (backend `f0324486`).
+- CI frontend del commit `c453bd09`: **SUCCESS**, incluyendo ESLint/React Compiler, pruebas de CRM y compilación Vite. Una incompatibilidad de dependencias manuales en `useMemo` fue corregida. Backend aún con tests integrales en ejecución a la fecha de registro.
