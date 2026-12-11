@@ -7,9 +7,11 @@ import {
 } from "react-icons/fa";
 
 import {
+  cancelCRMOpportunityAdoptionRevision,
   confirmCRMOpportunityAdoption,
   getCRMOpportunityQuotations,
   getCRMSchoolContacts,
+  startCRMOpportunityAdoptionRevision,
 } from "../../../api/crmApi";
 
 function normalizeList(data) {
@@ -160,6 +162,7 @@ export default function CRMOpportunityAdoptionSection({
   opportunity,
   adoptions,
   onAdoptionConfirmed,
+  onGoToProjection,
 }) {
   const [quotations, setQuotations] = useState([]);
   const [contacts, setContacts] = useState([]);
@@ -171,16 +174,54 @@ export default function CRMOpportunityAdoptionSection({
   const [signedAt, setSignedAt] = useState("");
   const [notes, setNotes] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
+  const [revisionReason, setRevisionReason] = useState("");
+  const [revisionSaving, setRevisionSaving] = useState(false);
 
   const acceptedQuotations = useMemo(
-    () => quotations.filter((quotation) => quotation.status === "accepted"),
-    [quotations],
+    () => quotations.filter((quotation) =>
+      quotation.status === "accepted"
+      && (
+        !opportunity?.adoption_revision_open
+        || (
+          opportunity.adoption_revision_started_at
+          && new Date(quotation.created_at).getTime()
+            >= new Date(opportunity.adoption_revision_started_at).getTime()
+        )
+      )),
+    [quotations, opportunity],
   );
 
   const currentAdoption = useMemo(
     () => adoptions.find((adoption) => adoption.is_current) || null,
     [adoptions],
   );
+
+  const levelDocumentSummary = useMemo(() => {
+    const latestByLevel = new Map();
+    [...adoptions]
+      .sort((a, b) => Number(b.version || 0) - Number(a.version || 0))
+      .forEach((adoption) => {
+        const groups = new Map();
+        (adoption.items || []).forEach((item) => {
+          const level = item.level_name_snapshot || "Sin nivel";
+          if (!groups.has(level)) groups.set(level, []);
+          groups.get(level).push(item);
+        });
+        groups.forEach((items, level) => {
+          if (!latestByLevel.has(level)) {
+            latestByLevel.set(level, {
+              level,
+              version: adoption.version,
+              mode: scheduleSummary(adoption),
+              products: items.length,
+              units: items.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
+            });
+          }
+        });
+      });
+    return [...latestByLevel.values()].sort((a, b) =>
+      a.level.localeCompare(b.level, "es"));
+  }, [adoptions]);
 
   const latestAcceptedQuotation = useMemo(
     () => acceptedQuotations[0] || null,
@@ -280,6 +321,52 @@ export default function CRMOpportunityAdoptionSection({
     setDrawerOpen(false);
   }
 
+  async function handleStartRevision() {
+    if (revisionReason.trim().length < 5 || revisionSaving) {
+      setErrorMessage("Indica un motivo de al menos cinco caracteres.");
+      return;
+    }
+    setRevisionSaving(true);
+    setErrorMessage("");
+    try {
+      await startCRMOpportunityAdoptionRevision(
+        opportunity.id,
+        revisionReason.trim(),
+      );
+      setRevisionReason("");
+      onAdoptionConfirmed?.();
+      onGoToProjection?.();
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(
+          error,
+          "No se pudo iniciar la ampliación de la adopción.",
+        ),
+      );
+    } finally {
+      setRevisionSaving(false);
+    }
+  }
+
+  async function handleCancelRevision() {
+    if (revisionSaving) return;
+    if (!window.confirm(
+      "¿Cancelar esta ampliación? La adopción anterior seguirá vigente.",
+    )) return;
+    setRevisionSaving(true);
+    setErrorMessage("");
+    try {
+      await cancelCRMOpportunityAdoptionRevision(opportunity.id);
+      onAdoptionConfirmed?.();
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(error, "No se pudo cancelar la ampliación."),
+      );
+    } finally {
+      setRevisionSaving(false);
+    }
+  }
+
   async function handleConfirmAdoption() {
     if (!quotationId) {
       setErrorMessage("Selecciona la cotización aceptada.");
@@ -364,7 +451,8 @@ export default function CRMOpportunityAdoptionSection({
             </p>
           </div>
 
-          {!currentAdoption && acceptedQuotations.length > 0 ? (
+          {(!currentAdoption || opportunity?.adoption_revision_open)
+          && acceptedQuotations.length > 0 ? (
             <button
               type="button"
               onClick={openDrawer}
@@ -377,13 +465,72 @@ export default function CRMOpportunityAdoptionSection({
           ) : null}
         </div>
 
+        {currentAdoption && !opportunity?.adoption_revision_open ? (
+          <div className="mt-4 rounded-2xl border border-gray-200 bg-gray-50 p-4">
+            <p className="text-sm font-black text-gray-950">
+              ¿El colegio ampliará o modificará la adopción?
+            </p>
+            <p className="mt-1 text-xs leading-5 text-gray-600">
+              Puedes trabajar una nueva proyección y cotización en esta
+              oportunidad. Se comprobará que no haya pedidos ni distribuciones
+              asociados a la adopción.
+            </p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                value={revisionReason}
+                onChange={(event) => setRevisionReason(event.target.value)}
+                maxLength={2000}
+                placeholder="Motivo de la ampliación o modificación"
+                aria-label="Motivo de la ampliación"
+                className="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-red-600"
+              />
+              <button
+                type="button"
+                onClick={handleStartRevision}
+                disabled={revisionSaving || revisionReason.trim().length < 5}
+                className="rounded-xl bg-gray-950 px-4 py-2 text-sm font-black text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {revisionSaving ? "Verificando..." : "Ampliar adopción"}
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {opportunity?.adoption_revision_open ? (
+          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+            <p className="font-black">Ampliación en preparación</p>
+            <p className="mt-1">
+              La versión anterior sigue vigente mientras se prepara una nueva
+              proyección, cotización y adopción confirmada.
+            </p>
+            <button
+              type="button"
+              onClick={() => onGoToProjection?.()}
+              className="mt-3 rounded-xl border border-amber-400 bg-white px-3 py-2 text-xs font-black text-amber-950"
+            >
+              Ir a proyección
+            </button>
+            <button
+              type="button"
+              onClick={handleCancelRevision}
+              disabled={revisionSaving}
+              className="ml-2 mt-3 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-black text-gray-800 disabled:opacity-50"
+            >
+              Cancelar ampliación
+            </button>
+          </div>
+        ) : null}
+
         {errorMessage ? (
           <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
             {errorMessage}
           </div>
         ) : null}
 
-        {!currentAdoption && acceptedQuotations.length === 0 ? (
+        {!currentAdoption
+        && !opportunity?.adoption_revision_open
+        && acceptedQuotations.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-dashed border-gray-300 bg-gray-50 px-5 py-8 text-center">
             <p className="font-black text-gray-950">
               Aún no hay una cotización aceptada
@@ -395,7 +542,7 @@ export default function CRMOpportunityAdoptionSection({
           </div>
         ) : null}
 
-        {!currentAdoption
+        {(!currentAdoption || opportunity?.adoption_revision_open)
         && acceptedQuotations.length > 0
         && !opportunity?.owner ? (
           <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -409,7 +556,7 @@ export default function CRMOpportunityAdoptionSection({
           </div>
         ) : null}
 
-        {!currentAdoption
+        {(!currentAdoption || opportunity?.adoption_revision_open)
         && acceptedQuotations.length > 0
         && contacts.length === 0 ? (
           <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -423,7 +570,8 @@ export default function CRMOpportunityAdoptionSection({
           </div>
         ) : null}
 
-        {!currentAdoption && latestAcceptedQuotation ? (
+        {(!currentAdoption || opportunity?.adoption_revision_open)
+        && latestAcceptedQuotation ? (
           <div className="mt-4 overflow-hidden rounded-2xl border border-emerald-200 bg-emerald-50/40">
             <div className="flex flex-col justify-between gap-2 border-b border-emerald-200 px-4 py-3 sm:flex-row sm:items-center">
               <div>
@@ -486,6 +634,41 @@ export default function CRMOpportunityAdoptionSection({
               ))}
             </div>
           </div>
+        ) : null}
+
+        {levelDocumentSummary.length > 0 ? (
+          <section className="mt-4 rounded-2xl border border-gray-200 bg-white p-4" aria-label="Resumen comercial por nivel">
+            <h3 className="text-sm font-black text-gray-950">Resumen comercial por nivel</h3>
+            <p className="mt-1 text-xs leading-5 text-gray-600">
+              Último documento registrado para cada nivel. Es una consulta histórica
+              de acuerdos, no un saldo autorizado para pedidos ni Almacén.
+              Las modificaciones y reemplazos requieren validación comercial.
+            </p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-lg text-left text-xs">
+                <thead className="border-b border-gray-200 text-gray-600">
+                  <tr>
+                    <th className="py-2 pr-3">Nivel</th>
+                    <th className="py-2 pr-3">Documento</th>
+                    <th className="py-2 pr-3">Modalidad</th>
+                    <th className="py-2 pr-3 text-right">Productos</th>
+                    <th className="py-2 text-right">Unidades</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {levelDocumentSummary.map((row) => (
+                    <tr key={row.level} className="border-b border-gray-100">
+                      <td className="py-2 pr-3 font-bold">{row.level}</td>
+                      <td className="py-2 pr-3">Adopción v{row.version}</td>
+                      <td className="py-2 pr-3">{row.mode}</td>
+                      <td className="py-2 pr-3 text-right">{row.products}</td>
+                      <td className="py-2 text-right">{row.units}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         ) : null}
 
         {adoptions.length > 0 ? (
@@ -562,6 +745,27 @@ export default function CRMOpportunityAdoptionSection({
                       <FaPrint />
                       Imprimir adopción
                     </button>
+
+                    {adoption.can_print !== false ? (
+                      <div className="flex flex-wrap gap-2">
+                        {[...new Set((adoption.items || [])
+                          .map((item) => item.level_name_snapshot)
+                          .filter(Boolean))].map((level) => (
+                          <button
+                            key={level}
+                            type="button"
+                            onClick={() => window.open(
+                              `/admin/crm/oportunidades/${opportunity.id}/adopciones/${adoption.id}/imprimir?nivel=${encodeURIComponent(level)}`,
+                              "_blank",
+                              "noopener,noreferrer",
+                            )}
+                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-800 hover:border-red-600 hover:text-red-700"
+                          >
+                            Imprimir {level}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
 
                     {adoption.can_print === false ? (
                       <p className="max-w-xs text-left text-xs leading-5 text-amber-800 sm:text-right">
