@@ -7,6 +7,7 @@ import {
 } from "react-icons/fa";
 
 import {
+  cancelCRMOpportunityAdoptionRevision,
   confirmCRMOpportunityAdoption,
   getCRMOpportunityQuotations,
   getCRMSchoolContacts,
@@ -320,6 +321,25 @@ export default function CRMOpportunityAdoptionSection({
     }
   }
 
+  async function handleCancelRevision() {
+    if (revisionSaving) return;
+    if (!window.confirm(
+      "¿Cancelar esta ampliación? La adopción anterior seguirá vigente.",
+    )) return;
+    setRevisionSaving(true);
+    setErrorMessage("");
+    try {
+      await cancelCRMOpportunityAdoptionRevision(opportunity.id);
+      onAdoptionConfirmed?.();
+    } catch (error) {
+      setErrorMessage(
+        getErrorMessage(error, "No se pudo cancelar la ampliación."),
+      );
+    } finally {
+      setRevisionSaving(false);
+    }
+  }
+
   async function handleConfirmAdoption() {
     if (!quotationId) {
       setErrorMessage("Selecciona la cotización aceptada.");
@@ -463,6 +483,14 @@ export default function CRMOpportunityAdoptionSection({
               className="mt-3 rounded-xl border border-amber-400 bg-white px-3 py-2 text-xs font-black text-amber-950"
             >
               Ir a proyección
+            </button>
+            <button
+              type="button"
+              onClick={handleCancelRevision}
+              disabled={revisionSaving}
+              className="ml-2 mt-3 rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-black text-gray-800 disabled:opacity-50"
+            >
+              Cancelar ampliación
             </button>
           </div>
         ) : null}
