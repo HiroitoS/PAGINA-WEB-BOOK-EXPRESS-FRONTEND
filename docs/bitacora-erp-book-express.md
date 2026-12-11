@@ -1,3 +1,11 @@
+## 10/12/2026 — Protección de integridad al ampliar adopciones (backend en validación)
+
+- En prueba AGAPE, oportunidad 13, se confirmó adopción v1 de Inicial (3 productos/45 unidades, consignación) y adopción v2 de Primaria (2 productos/40 unidades, punto de venta). El modelo actual conserva ambas versiones como historial, pero **solo v2 está vigente**; Compras/Almacén consultan `is_current=True` y por eso NO deben interpretar v1+v2 como un compromiso logístico consolidado.
+- Backend rama `feature/erp-p08-traslados-por-guia`, commit `b6181e85`: `crm/services/adoptions.py` impide confirmar una revisión que omite productos de la adopción vigente, reduce cantidades o cambia modalidad global de atención, evitando pérdida silenciosa de mercadería de la planificación. Test `crm/tests/test_quotations.py`, commit `93298d7f`.
+- **Pendiente estructural antes de dar por cerradas las ampliaciones mixtas:** soportar formalmente adendas/acuerdos por modalidad (consignación, punto de venta, feria), consolidación logística de obligaciones activas sin duplicar cantidades y modificaciones explícitas de productos/cantidades con historial y aprobaciones. No modificar retroactivamente adopciones firmadas de AGAPE por scripts ni reutilizar v1 histórica para pedidos.
+- **Próximo paso seguro:** verificar Actions del HEAD backend, sincronizar local, validar migraciones y pruebas; comenzar QA de Almacén con una adopción vigente **completa, no mixta, y sin pedidos** en una base de prueba. El caso AGAPE queda como regresión conocida; no usar para crear pedidos/distribuciones reales hasta contar con mecanismo de reparación autorizado.
+- Sin merge a main ni despliegue a Tecnoweb.
+
 # Bitácora de continuidad — ERP Book Express
 
 ## 09/12/2026 — CRM: prueba Gotitas de Rocío y modificación de adopción [DECISIÓN FUNCIONAL PENDIENTE DE IMPLEMENTACIÓN]
