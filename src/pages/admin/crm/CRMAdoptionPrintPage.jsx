@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { FaPrint, FaTimes } from "react-icons/fa";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import {
   getCRMOpportunity,
@@ -306,6 +306,8 @@ function scheduleDateLabel(mode) {
 
 export default function CRMAdoptionPrintPage() {
   const { opportunityId, adoptionId } = useParams();
+  const [searchParams] = useSearchParams();
+  const selectedLevel = searchParams.get("nivel");
   const navigate = useNavigate();
 
   const [opportunity, setOpportunity] = useState(null);
@@ -380,16 +382,18 @@ export default function CRMAdoptionPrintPage() {
     const previousTitle = document.title;
     const schoolName = opportunity.school?.name || "Colegio";
 
-    document.title = `Adopcion_${schoolName}`;
+    document.title = `Adopcion_${schoolName}${selectedLevel ? `_${selectedLevel}` : ""}`;
 
     return () => {
       document.title = previousTitle;
     };
-  }, [adoption, opportunity]);
+  }, [adoption, opportunity, selectedLevel]);
 
   const documentRows = useMemo(
     () =>
-      (adoption?.items || []).map((item) => ({
+      (adoption?.items || [])
+        .filter((item) => !selectedLevel || item.level_name_snapshot === selectedLevel)
+        .map((item) => ({
         id: item.id,
         editorial: item.provider_name_snapshot || "—",
         level: item.level_name_snapshot || "—",
@@ -404,8 +408,12 @@ export default function CRMAdoptionPrintPage() {
         pvp: item.pvp,
         schoolPrice: item.school_price,
       })),
-    [adoption],
+    [adoption, selectedLevel],
   );
+
+  const availableLevels = [...new Set((adoption?.items || [])
+    .map((item) => item.level_name_snapshot)
+    .filter(Boolean))];
 
   const showReadingMonth = documentRows.some(
     (item) => item.readingMonth !== "—",
@@ -462,6 +470,16 @@ export default function CRMAdoptionPrintPage() {
             Cerrar vista previa
           </button>
         </div>
+      </div>
+    );
+  }
+
+  if (selectedLevel && !availableLevels.includes(selectedLevel)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-100 p-6">
+        <p className="rounded-xl border border-amber-200 bg-white p-5 text-sm text-amber-900">
+          Este nivel no pertenece a la adopción seleccionada.
+        </p>
       </div>
     );
   }
@@ -547,6 +565,24 @@ export default function CRMAdoptionPrintPage() {
         </button>
       </div>
 
+      {availableLevels.length > 1 ? (
+        <nav className="mx-auto mb-4 flex max-w-7xl flex-wrap items-center gap-2 print:hidden" aria-label="Imprimir adopción por nivel">
+          {availableLevels.map((level) => (
+            <button
+              key={level}
+              type="button"
+              onClick={() => navigate(
+                `?nivel=${encodeURIComponent(level)}`,
+                { replace: true },
+              )}
+              className={`rounded-lg border px-3 py-2 text-sm font-semibold ${selectedLevel === level ? "border-red-700 bg-red-700 text-white" : "border-gray-300 bg-white text-gray-800"}`}
+            >
+              {level}
+            </button>
+          ))}
+        </nav>
+      ) : null}
+
       <main className="adoption-print-page mx-auto w-full max-w-7xl bg-white p-7 shadow-sm print:max-w-none print:p-0 print:shadow-none">
         <header className="adoption-print-header flex items-start justify-between gap-8 border-b-2 border-gray-950 pb-5">
           <div className="flex items-start gap-4">
@@ -569,7 +605,7 @@ export default function CRMAdoptionPrintPage() {
 
           <div className="adoption-print-title-block min-w-56 text-right">
             <p className="adoption-print-title text-sm font-black uppercase tracking-widest text-red-700">
-              Adopción comercial
+              Adopción comercial{selectedLevel ? ` · ${selectedLevel}` : ""}
             </p>
             <p className="mt-1 text-xs font-semibold text-gray-500">
               {adoption.campaign_name_snapshot
