@@ -1753,3 +1753,21 @@ Precios 2027 se actualizarán más adelante desde listas del proveedor; no alter
 - Riesgo de permisos: `CommercialQuotationItemSerializer` actualmente expone campos internos como `supplier_cost`, `supplier_discount_percent` y márgenes en respuestas del CRM; revisar filtrado por rol en backend, no solo ocultar controles React.
 - Regla propuesta para fase siguiente: ampliación en la misma oportunidad sin rehacer prospecto/visita; conservar adopción confirmada como snapshot; emitir revisión/adenda vinculada y diferencias, determinar bloqueo por **pedido real al proveedor** y otras reservas/despachos de almacén; exigir autorización jefe donde corresponda. No se implementó la adenda en esta entrega.
 - Pruebas de recepción/almacén quedan pendientes después de validar CI y sincronización de backend.
+
+
+## 10/12/2026 — CRM: ampliación versionada de adopciones y privacidad por rol (EN VALIDACIÓN)
+
+**Alcance implementado en rama feature/erp-p08-traslados-por-guia, SIN tocar main ni producción:**
+
+- La oportunidad mantiene su etapa de cierre ganado mientras se prepara una nueva versión de la adopción. `Opportunity.adoption_revision_open`, fecha de inicio y motivo, respaldados por migración `crm/0047_opportunity_adoption_revision.py`.
+- `POST /api/admin/crm/opportunities/<id>/adoptions/start-revision/`: inicia revisión con motivo obligatorio y autorización existente del asesor responsable/supervisión. Si ya existe un pedido de compra o distribución vinculada a **cualquier versión** de la adopción de esa oportunidad, se rechaza por seguridad. **La ampliación de una adopción ya solicitada al proveedor aún no está implementada**; deberá gestionarse como adenda comercial/logística, no por reemplazo.
+- `crm/services/projections.py` permite crear nueva versión de proyección con esa revisión habilitada. `crm/services/quotations.py` permite cotizar/aceptar otra versión y mantiene la oportunidad ganada durante esa edición. Para cotizar exige una proyección creada luego del inicio de la revisión.
+- `crm/services/adoptions.py`: en confirmación de la revisión vuelve a comprobar pedidos/distribuciones, conserva adopción y cotización anteriores como historial, marca adopción anterior no vigente y genera adopción V2 vigente con sus propios ítems y precios; cierra `adoption_revision_open`.
+- Frontend: acción «Ampliar adopción» con motivo en Adopción, conexión a Proyección y Cotización, y acceso a confirmación de adopción nueva solo después de una cotización aceptada creada durante la revisión.
+- Seguridad por roles: cotizaciones ya tenían ocultación financiera y endpoint exclusivo de supervisión; se corrigió filtrado de `supplier_cost`, `supplier_discount_percent` y `school_commission` en serialización de ítems de **adopción**, con contexto de usuario en GET/POST.
+- Pruebas agregadas en `crm/tests/test_quotations.py`: revisión integral agregando otro grado, bloqueo cuando existe pedido de proveedor, preservación de versión anterior y campos privados asesor/supervisor.
+- En Proyección ya se restringió el buscador a productos de `grade_id` exacto; no se infiere grado desde título.
+
+**Verificaciones y límites antes de producción:** comprobar el resultado del CI Django/PostgreSQL y frontend; sincronizar ramas locales y ejecutar migración; probar manualmente perfiles Asesor/Jefe/Administrador, ampliación de Inicial a Primaria, aprobación 20 %/mayor de 20 %, emisión de documentos y conexión con Almacén. No se ejecutó una migración en la base de datos local de Windows. No se implementaron adendas de adopciones con pedidos o despachos existentes, ni un botón de cancelación de revisión; estos casos quedan expresamente pendientes y no deben declararse cerrados.
+
+**Siguiente actividad:** pruebas integrales de Recepción de mercadería con compras, remisiones, conteo por código de producto y trazabilidad de colegios, feria/consignación/punto de venta.
