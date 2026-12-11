@@ -811,6 +811,17 @@ export async function reopenCRMOpportunityQuotationNegotiation(
   return response.data;
 }
 
+export async function startCRMOpportunityAdoptionRevision(
+  opportunityId,
+  reason,
+) {
+  const response = await axiosClient.post(
+    `${CRM_ADMIN_BASE}/opportunities/${opportunityId}/adoptions/start-revision/`,
+    { reason },
+  );
+  return response.data;
+}
+
 export async function getCRMOpportunityAdoptions(opportunityId) {
   const response = await axiosClient.get(
     `${CRM_ADMIN_BASE}/opportunities/${opportunityId}/adoptions/`,
