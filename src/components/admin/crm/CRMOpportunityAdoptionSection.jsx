@@ -196,6 +196,33 @@ export default function CRMOpportunityAdoptionSection({
     [adoptions],
   );
 
+  const levelDocumentSummary = useMemo(() => {
+    const latestByLevel = new Map();
+    [...adoptions]
+      .sort((a, b) => Number(b.version || 0) - Number(a.version || 0))
+      .forEach((adoption) => {
+        const groups = new Map();
+        (adoption.items || []).forEach((item) => {
+          const level = item.level_name_snapshot || "Sin nivel";
+          if (!groups.has(level)) groups.set(level, []);
+          groups.get(level).push(item);
+        });
+        groups.forEach((items, level) => {
+          if (!latestByLevel.has(level)) {
+            latestByLevel.set(level, {
+              level,
+              version: adoption.version,
+              mode: scheduleSummary(adoption),
+              products: items.length,
+              units: items.reduce((sum, item) => sum + Number(item.quantity || 0), 0),
+            });
+          }
+        });
+      });
+    return [...latestByLevel.values()].sort((a, b) =>
+      a.level.localeCompare(b.level, "es"));
+  }, [adoptions]);
+
   const latestAcceptedQuotation = useMemo(
     () => acceptedQuotations[0] || null,
     [acceptedQuotations],
@@ -607,6 +634,41 @@ export default function CRMOpportunityAdoptionSection({
               ))}
             </div>
           </div>
+        ) : null}
+
+        {levelDocumentSummary.length > 0 ? (
+          <section className="mt-4 rounded-2xl border border-gray-200 bg-white p-4" aria-label="Resumen comercial por nivel">
+            <h3 className="text-sm font-black text-gray-950">Resumen comercial por nivel</h3>
+            <p className="mt-1 text-xs leading-5 text-gray-600">
+              Último documento registrado para cada nivel. Es una consulta histórica
+              de acuerdos, no un saldo autorizado para pedidos ni Almacén.
+              Las modificaciones y reemplazos requieren validación comercial.
+            </p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-lg text-left text-xs">
+                <thead className="border-b border-gray-200 text-gray-600">
+                  <tr>
+                    <th className="py-2 pr-3">Nivel</th>
+                    <th className="py-2 pr-3">Documento</th>
+                    <th className="py-2 pr-3">Modalidad</th>
+                    <th className="py-2 pr-3 text-right">Productos</th>
+                    <th className="py-2 text-right">Unidades</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {levelDocumentSummary.map((row) => (
+                    <tr key={row.level} className="border-b border-gray-100">
+                      <td className="py-2 pr-3 font-bold">{row.level}</td>
+                      <td className="py-2 pr-3">Adopción v{row.version}</td>
+                      <td className="py-2 pr-3">{row.mode}</td>
+                      <td className="py-2 pr-3 text-right">{row.products}</td>
+                      <td className="py-2 text-right">{row.units}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         ) : null}
 
         {adoptions.length > 0 ? (
