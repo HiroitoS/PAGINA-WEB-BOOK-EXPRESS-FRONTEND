@@ -684,6 +684,27 @@ export default function CRMOpportunityAdoptionSection({
                       Imprimir adopción
                     </button>
 
+                    {adoption.can_print !== false ? (
+                      <div className="flex flex-wrap gap-2">
+                        {[...new Set((adoption.items || [])
+                          .map((item) => item.level_name_snapshot)
+                          .filter(Boolean))].map((level) => (
+                          <button
+                            key={level}
+                            type="button"
+                            onClick={() => window.open(
+                              `/admin/crm/oportunidades/${opportunity.id}/adopciones/${adoption.id}/imprimir?nivel=${encodeURIComponent(level)}`,
+                              "_blank",
+                              "noopener,noreferrer",
+                            )}
+                            className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-800 hover:border-red-600 hover:text-red-700"
+                          >
+                            Imprimir {level}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+
                     {adoption.can_print === false ? (
                       <p className="max-w-xs text-left text-xs leading-5 text-amber-800 sm:text-right">
                         {adoption.print_block_reason
