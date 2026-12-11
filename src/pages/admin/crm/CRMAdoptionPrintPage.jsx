@@ -484,6 +484,33 @@ export default function CRMAdoptionPrintPage() {
     );
   }
 
+  if (availableLevels.length > 1 && !selectedLevel) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-100 p-6">
+        <h1 className="text-xl font-black text-gray-950">Selecciona el nivel de la adopción</h1>
+        <p className="max-w-lg text-center text-sm text-gray-600">
+          Cada nivel se imprime en su propio documento con los libros y condiciones
+          confirmadas para esta adopción.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          {availableLevels.map((level) => (
+            <button
+              key={level}
+              type="button"
+              onClick={() => navigate(
+                `?nivel=${encodeURIComponent(level)}`,
+                { replace: true },
+              )}
+              className="rounded-xl bg-red-700 px-5 py-3 text-sm font-bold text-white hover:bg-red-800"
+            >
+              Imprimir {level}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   if (adoption.can_print === false) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-100 p-6">
