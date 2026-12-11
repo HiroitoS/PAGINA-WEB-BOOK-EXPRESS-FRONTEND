@@ -187,11 +187,7 @@ export default function CRMOpportunityAdoptionSection({
             >= new Date(opportunity.adoption_revision_started_at).getTime()
         )
       )),
-    [
-      quotations,
-      opportunity?.adoption_revision_open,
-      opportunity?.adoption_revision_started_at,
-    ],
+    [quotations, opportunity],
   );
 
   const currentAdoption = useMemo(
