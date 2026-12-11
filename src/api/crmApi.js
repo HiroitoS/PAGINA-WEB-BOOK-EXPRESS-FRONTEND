@@ -822,6 +822,14 @@ export async function startCRMOpportunityAdoptionRevision(
   return response.data;
 }
 
+export async function cancelCRMOpportunityAdoptionRevision(opportunityId) {
+  const response = await axiosClient.post(
+    `${CRM_ADMIN_BASE}/opportunities/${opportunityId}/adoptions/cancel-revision/`,
+    {},
+  );
+  return response.data;
+}
+
 export async function getCRMOpportunityAdoptions(opportunityId) {
   const response = await axiosClient.get(
     `${CRM_ADMIN_BASE}/opportunities/${opportunityId}/adoptions/`,
