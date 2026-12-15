@@ -55,6 +55,13 @@ Antes de habilitar conteo automático, definir físicamente si la tarjeta de acc
 - Actualización de PDF: logo oficial con preferencia por transparente, más ancho/alto, encabezado más legible y columna «Unidades»; requiere inspección manual de PDF en A4 horizontal y CI.
 - Total de unidades de la orden = suma de cantidades **por producto**. Para AGORA son tres renglones de 30 = 90 unidades, no 90 de cada renglón.
 
+## 5.1. Hallazgo de auditoría: excedentes y stock (CRÍTICO, pendiente de corregir)
+
+- `warehouse/receiving.py` documenta que el excedente conforme se conserva como diferencia física, sin añadirlo al pedido ni stock.
+- Sin embargo, `warehouse/inventory.py:registrar_entrada_recepcion` actualmente calcula `StockEntry.quantity_available = quantity_accepted + quantity_extra`. Esto **sí agrega** excedentes al inventario, pese a lo dicho al usuario y a la documentación. El modelo `StockEntry` también impone `quantity_extra <= quantity_available`.
+- Antes de probar o habilitar un caso de excedentes, decidir formalmente el tratamiento: **cuarentena/bloqueo de disponibilidad del excedente hasta conciliación aprobada**, o saldo físico identificado y no vendible, sin falsear pedido. El cambio requerirá modelo, migración si se separan estados, lectura de saldos y tests de entrada, reservas y despacho. NO corregir únicamente un texto sin revisar transacciones.
+- Caso de QA prioritario: pedido 10, guía 12, 12 físicos conformes => pedido cubre 10; 2 excedentes bajo revisión, no deben poder asignarse a ventas/distribución si no están autorizados.
+
 ## 6. Plan de entrega por fases y criterio de validación
 
 **Fase P1 [hecha en rama, QA pendiente]:** resumen de productos/unidades/costo interno y alerta de código ausente en Pedidos; mejora logo/tipografía de PDF. Ejecutar test backend `python manage.py test purchasing`, frontend `npm run lint && npm run build`; revisar PDF real.
