@@ -437,6 +437,13 @@ export default function ERPPedidosPage() {
                 <h2 className="text-xl font-black text-gray-950">{seleccionado.provider_name_snapshot}</h2>
                 <p className="text-sm text-gray-600">{seleccionado.school_name_snapshot || "Pedido independiente"} · {seleccionado.campaign_name_snapshot}</p>
               </div>
+              {(seleccionado.items || []).some((item) => !String(item.product_code_snapshot || "").trim()) && (
+                <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                  Hay productos sin código registrado. Antes de usar este pedido en una recepción real,
+                  completa sus códigos en el catálogo para poder identificar y contar correctamente los libros.
+                  El sistema no inventará códigos.
+                </p>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full min-w-96 text-left text-sm">
                   <thead className="border-b border-gray-200 text-gray-600"><tr><th className="py-2">Libro</th><th>Cantidad</th><th>Costo editorial</th></tr></thead>
