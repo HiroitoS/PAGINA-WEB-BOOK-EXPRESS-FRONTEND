@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-import { getAdminProducts, getAdminProviders } from "../../api/adminApi";
-import { getAllCRMSchools } from "../../api/crmApi";
 import {
-  listarUbicacionesAlmacen, listarGuiasDirectas, crearGuiaDirecta,
+  listarGuiasDirectas, opcionesGuiaDirecta, crearGuiaDirecta,
   actualizarGuiaDirecta, enviarGuiaDirecta, devolverGuiaDirecta, validarGuiaDirecta,
 } from "../../api/warehouseApi";
 import { useAuth } from "../../hooks/useAuth";
@@ -48,16 +46,14 @@ export default function DirectGuideReceivingPanel() {
     let ignore = false;
     async function cargar() {
       try {
-        const [providers, schools, locations, direct] = await Promise.all([
-          getAdminProviders({ page_size: 100 }),
-          getAllCRMSchools(),
-          listarUbicacionesAlmacen(),
+        const [options, direct] = await Promise.all([
+          opcionesGuiaDirecta(),
           listarGuiasDirectas(),
         ]);
         if (ignore) return;
-        setEditoriales(obtenerLista(providers));
-        setColegios(obtenerLista(schools));
-        setUbicaciones(obtenerLista(locations).filter((loc) => loc.is_active));
+        setEditoriales(options.editoriales ?? []);
+        setColegios(options.colegios ?? []);
+        setUbicaciones(options.ubicaciones ?? []);
         setGuias(obtenerLista(direct));
       } catch (err) {
         if (!ignore) setError(warehouseErrorMessage(err));
@@ -75,10 +71,8 @@ export default function DirectGuideReceivingPanel() {
         return;
       }
       try {
-        const data = await getAdminProducts({
-          provider: form.provider_id, search: buscarProducto, page_size: 100,
-        });
-        if (!ignore) setProductos(obtenerLista(data));
+        const data = await opcionesGuiaDirecta(form.provider_id, buscarProducto);
+        if (!ignore) setProductos(data.productos ?? []);
       } catch (err) {
         if (!ignore) setError(warehouseErrorMessage(err));
       }
