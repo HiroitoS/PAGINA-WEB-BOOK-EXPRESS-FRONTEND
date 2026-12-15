@@ -524,3 +524,10 @@ export async function validarGuiaDirecta(id) {
   const { data } = await axiosClient.post(`${DIRECT_GUIDE_BASE}/${id}/validar/`, {});
   return data;
 }
+
+export async function opcionesGuiaDirecta(editorialId = "", buscar = "") {
+  const { data } = await axiosClient.get(`${DIRECT_GUIDE_BASE}/opciones/`, {
+    params: { editorial_id: editorialId, buscar },
+  });
+  return data;
+}
