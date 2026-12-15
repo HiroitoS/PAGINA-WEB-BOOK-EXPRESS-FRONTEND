@@ -3,6 +3,7 @@ import { warehouseErrorMessage as errorLegible } from "../../../utils/warehouseE
 import { Link, useLocation, useNavigate } from "react-router";
 import ConfirmActionDialog from "../../../components/admin/ConfirmActionDialog";
 import ReceivingEvidencePanel from "../../../components/admin/ReceivingEvidencePanel";
+import DirectGuideReceivingPanel from "../../../components/admin/DirectGuideReceivingPanel";
 import { useAuth } from "../../../hooks/useAuth";
 import { userHasPermission } from "../../../utils/adminAccess";
 import {
@@ -850,9 +851,10 @@ export default function ERPRecepcionPage() {
         </div>
       </header>
 
-      <div role="tablist" aria-label="Secciones de recepción" className="grid grid-cols-2 gap-2 rounded-2xl border border-gray-200 bg-white p-2">
+      <div role="tablist" aria-label="Secciones de recepción" className="grid grid-cols-1 gap-2 rounded-2xl border border-gray-200 bg-white p-2 sm:grid-cols-3">
         {[
-          ["registro", "Pedidos pendientes"],
+          ["registro", "Desde pedido ERP"],
+          ["directo", "Ingreso directo con guía"],
           ["historial", "Recepciones registradas"],
         ].map(([value, label]) => (
           <button key={value} role="tab" aria-selected={pestana === value}
@@ -862,6 +864,8 @@ export default function ERPRecepcionPage() {
           </button>
         ))}
       </div>
+
+      {pestana === "directo" && <DirectGuideReceivingPanel />}
 
       {puedeValidar && pendientesRevision.total > 0 && (
         <section aria-label="Recepciones por aprobar"
