@@ -492,3 +492,35 @@ export async function consultarFiltrosInventarioConsolidado() {
   const { data } = await axiosClient.get(`${INVENTORY_BASE}/consolidado-filtros/`);
   return data;
 }
+
+const DIRECT_GUIDE_BASE = "/admin/erp/almacen/guias-directas";
+
+export async function listarGuiasDirectas() {
+  const { data } = await axiosClient.get(`${DIRECT_GUIDE_BASE}/`);
+  return data;
+}
+
+export async function crearGuiaDirecta(payload) {
+  const { data } = await axiosClient.post(`${DIRECT_GUIDE_BASE}/crear-borrador/`, payload);
+  return data;
+}
+
+export async function actualizarGuiaDirecta(id, payload) {
+  const { data } = await axiosClient.post(`${DIRECT_GUIDE_BASE}/${id}/actualizar-borrador/`, payload);
+  return data;
+}
+
+export async function enviarGuiaDirecta(id) {
+  const { data } = await axiosClient.post(`${DIRECT_GUIDE_BASE}/${id}/solicitar-aprobacion/`, {});
+  return data;
+}
+
+export async function devolverGuiaDirecta(id) {
+  const { data } = await axiosClient.post(`${DIRECT_GUIDE_BASE}/${id}/devolver/`, {});
+  return data;
+}
+
+export async function validarGuiaDirecta(id) {
+  const { data } = await axiosClient.post(`${DIRECT_GUIDE_BASE}/${id}/validar/`, {});
+  return data;
+}
