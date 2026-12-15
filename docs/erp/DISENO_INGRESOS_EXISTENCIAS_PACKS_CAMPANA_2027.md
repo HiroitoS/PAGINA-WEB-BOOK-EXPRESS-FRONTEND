@@ -17,15 +17,27 @@ Pedido aprobado/enviado → guía/documento del proveedor → cantidades documen
 
 `warehouse/receiving.py` exige pedido previo en estado enviado o recibido parcialmente; no usarlo con pedidos falsos para importar stock previo.
 
-### B. Registro excepcional de existencias físicas preexistentes — pendiente de implementar
+### B. Registro directo de mercadería ya recibida con guías auténticas — pendiente de implementar
 
-**NO falsificar pedidos o guías; NO modificar `GoodsReceiptLine.order_item` para forzar un documento.** Implementar fuente de stock independiente y compatible con la misma lectura consolidada de inventario y movimientos. Diseño de datos:
+**No exigir CRM/adopción ni pedido a editorial para ingresar mercadería que efectivamente llegó y tiene guía auténtica. NO falsificar pedidos o guías; NO modificar `GoodsReceiptLine.order_item` para forzar un documento.** Implementar fuente de stock independiente y compatible con la misma lectura consolidada de inventario y movimientos. Diseño de datos:
 
 - `StockOpeningBatch`: identificador UUID/idempotency, fecha de corte, campaña opcional, referencia al registro anterior (Negosy/acta/Excel), almacén físico, responsable, validador distinto salvo superusuario, estado draft/submitted/approved/cancelled, evidencia/observaciones, hash o clave de conciliación y sello de aprobación. No permitir editar tras aprobar.
 - `StockOpeningLine`: producto y código existente en catálogo (no inventar códigos), almacén, cantidad conforme, cantidad observada, titular (propiedad Book Express o tercero identificable), costo de ingreso sustentado si consta y marca «por valorizar» en caso contrario, colegio/campaña/destino previsto opcionales, referencia de lote físico; **sin duplicar cantidades**.
 - `StockSource` o extensión segura del libro `StockEntry`: admitir procedencias receipt/opening sin romper referencias de stock actuales. Es fundamental revisar `stock_movements.py`, `transfers.py`, `distribution_preparation.py`, `distribution_dispatch.py`, `api_inventory.py`, `valuation.py`, reportes y tests existentes; hay accesos que asumen `entry.receipt_line`, no convertirlo en nullable sin actualizarlos todos.
 - La importación Excel debe ser **preview → errores por fila/código → deduplicación → revisión de totales → aprobación → contabilización atómica**. Idempotencia por batch y producto/ubicación/propietario/lote; conciliar primero lo ya registrado desde recepciones validadas o movimientos; impedir repetir el mismo conteo de apertura y corregir mediante ajustes posteriores autorizados.
 - Validación doble por cargo y prueba automática de doble clic, validación concurrente, rollback si alguna línea falla, lotes múltiples del mismo código en ubicaciones diferentes, stock observado no vendible, costo ausente sin convertirlo en cero, y producto sin código.
+
+## 2.1. Regla funcional corregida por el usuario — recepción física sin CRM
+
+- **Objetivo inmediato para campaña 2027:** registrar desde **la misma pantalla de Recepción de mercadería** los libros que ya llegaron a Book Express, con las **guías reales de las editoriales** aunque no exista adopción ni pedido creado en el ERP.
+- Entrada directa de guía existente: editorial/procedencia real, tipo/número/fecha de guía, fecha de ingreso y evidencia opcional; filas con código real de producto, cantidad indicada en guía, cantidad contada, unidades conformes/observadas, diferencia y ubicación física; colegio(s) al que corresponde(n) unidades, por línea o desglose de cantidades, sin implicar salida de almacén.
+- **Una guía puede abastecer varios colegios**, y un colegio puede recibir varios códigos o varias guías; modelar la asignación por línea de recepción y distribución de cantidades (no solo `GoodsReceipt.school_id`). Permitir cantidades sin colegio para stock general.
+- Mantener propiedad del inventario separada de colegio/destino; los códigos y cantidades se cuentan físicamente. Un pack sellado agrupa componentes y no crea stock adicional.
+- La guía debe ser única por editorial, tipo y serie/número normalizado en un origen activo; impedir que el mismo documento ya contabilizado por el flujo clásico se vuelva a registrar por el nuevo flujo. Reconciliar stock previo del ERP y Negosy antes de validar.
+- **Excedentes:** regla operativa confirmada por usuario: si la editorial manda unidades conformes adicionales a la guía, Book Express las mantiene en inventario; **no se crea automáticamente reclamo**. **Faltantes frente a guía:** sí deben registrarse como incidencia/reclamo. Dañados/observados se registran por separado. Validar que los excedentes no excedan conteo físico y que su contabilización no sea doble. Esto ratifica el comportamiento de `warehouse/inventory.py`, que suma `quantity_accepted + quantity_extra` al stock disponible, siempre que sean conformes.
+- Diferenciar operación de **carga histórica de saldo al corte** cuando no se cuenta con trazabilidad completa de guías de entradas ya inventariadas en otro sistema, y **registro de guía real no ingresada aún al ERP**. Ambas opciones comparten Recepciones, pero no deben contabilizarse simultáneamente.
+- La vista inicial debe guiar «Recibir pedido existente» / «Registrar guía ya recibida (sin pedido ERP)»; control de stock previa/simulación, borrador, revisión y aprobación (dos usuarios salvo superusuario); errores de documento, código, colegio, cantidades, duplicidad y reintentos deben explicarse al operador.
+- Arquitectura: `StockEntry.receipt_line` es OneToOne obligatorio; la integración de ingreso directo exige migración cuidadosamente diseñada y actualización de referencias en `warehouse/api_inventory.py`, `warehouse/consolidated.py`, `warehouse/stock_movements.py`, `warehouse/distribution_dispatch.py`, `warehouse/location_assignment.py` y reportes. **No mostrar un botón que registre stock mientras no exista una transacción integrada probada.**
 
 ## 3. Packs Santillana, Khalamos y otros — regla física, NO SKU artificial
 
@@ -55,12 +67,9 @@ Antes de habilitar conteo automático, definir físicamente si la tarjeta de acc
 - Actualización de PDF: logo oficial con preferencia por transparente, más ancho/alto, encabezado más legible y columna «Unidades»; requiere inspección manual de PDF en A4 horizontal y CI.
 - Total de unidades de la orden = suma de cantidades **por producto**. Para AGORA son tres renglones de 30 = 90 unidades, no 90 de cada renglón.
 
-## 5.1. Hallazgo de auditoría: excedentes y stock (CRÍTICO, pendiente de corregir)
+## 5.1. Excedentes conformes (regla de Book Express ratificada)
 
-- `warehouse/receiving.py` documenta que el excedente conforme se conserva como diferencia física, sin añadirlo al pedido ni stock.
-- Sin embargo, `warehouse/inventory.py:registrar_entrada_recepcion` actualmente calcula `StockEntry.quantity_available = quantity_accepted + quantity_extra`. Esto **sí agrega** excedentes al inventario, pese a lo dicho al usuario y a la documentación. El modelo `StockEntry` también impone `quantity_extra <= quantity_available`.
-- Antes de probar o habilitar un caso de excedentes, decidir formalmente el tratamiento: **cuarentena/bloqueo de disponibilidad del excedente hasta conciliación aprobada**, o saldo físico identificado y no vendible, sin falsear pedido. El cambio requerirá modelo, migración si se separan estados, lectura de saldos y tests de entrada, reservas y despacho. NO corregir únicamente un texto sin revisar transacciones.
-- Caso de QA prioritario: pedido 10, guía 12, 12 físicos conformes => pedido cubre 10; 2 excedentes bajo revisión, no deben poder asignarse a ventas/distribución si no están autorizados.
+La implementación actual agrega `quantity_accepted + quantity_extra` al stock disponible. **Esto es intencional según la decisión explícita del usuario:** mercadería conforme que vino adicional se conserva; no se genera reclamo automático. Solo las unidades faltantes frente a guía dan lugar a incidencia de faltante; observados/no conformes se documentan aparte. Debe cubrirse con tests para que el conteo físico y la cantidad disponible concilien sin duplicación.
 
 ## 6. Plan de entrega por fases y criterio de validación
 
