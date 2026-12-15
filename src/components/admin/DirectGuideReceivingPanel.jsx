@@ -102,21 +102,6 @@ export default function DirectGuideReceivingPanel() {
     }));
   }
 
-  function cambiarAsignaciones(index, schoolId, quantity) {
-    setForm((prev) => ({
-      ...prev, lines: prev.lines.map((line, n) => {
-        if (n !== index) return line;
-        const remaining = line.schools.filter((row) => String(row.school_id) !== String(schoolId));
-        return {
-          ...line,
-          schools: schoolId && quantity !== "" ? [
-            ...remaining, { school_id: schoolId, quantity },
-          ] : remaining,
-        };
-      }),
-    }));
-  }
-
   function payloadValido() {
     if (!form.provider_id || !form.guide_number.trim()) throw new Error("Selecciona editorial e ingresa la guía real.");
     const lines = form.lines.map((line) => {
