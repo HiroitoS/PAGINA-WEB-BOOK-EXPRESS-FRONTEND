@@ -242,6 +242,21 @@ export default function ERPPedidosPage() {
     !Number.isSafeInteger(quantity) || quantity < 1
   );
 
+  const resumenPedido = (seleccionado?.items || []).reduce((total, item) => {
+    const value = seleccionado?.status === "draft"
+      ? (cantidades[item.id] ?? item.quantity_ordered)
+      : item.quantity_ordered;
+    const quantity = Number(value);
+    if (Number.isSafeInteger(quantity) && quantity > 0) {
+      total.units += quantity;
+      total.cost += quantity * Number(item.unit_supplier_cost || 0);
+    }
+    return total;
+  }, { units: 0, cost: 0 });
+  const costoEstimado = new Intl.NumberFormat("es-PE", {
+    style: "currency", currency: "PEN",
+  }).format(resumenPedido.cost);
+
   const opcionesEditoriales = [...new Set(
     pedidos.map((pedido) => pedido.provider_name_snapshot).filter(Boolean),
   )].sort();
@@ -447,6 +462,14 @@ export default function ERPPedidosPage() {
                   </tbody>
                 </table>
               </div>
+              <div className="grid gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm sm:grid-cols-3">
+                <div><span className="block text-xs text-gray-500">Productos distintos</span><strong>{seleccionado.items?.length ?? 0}</strong></div>
+                <div><span className="block text-xs text-gray-500">Total de unidades</span><strong>{resumenPedido.units}</strong></div>
+                <div><span className="block text-xs text-gray-500">Costo editorial estimado (interno)</span><strong>{costoEstimado}</strong></div>
+                {cambiosPendientes.length > 0 && (
+                  <p className="text-xs text-amber-800 sm:col-span-3">Los totales incluyen cambios todavía no guardados.</p>
+                )}
+              </div>
               {seleccionado.status === "draft" && puedeEditar && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50 px-3 py-2">
                   <p className="text-xs text-gray-600">
@@ -580,6 +603,8 @@ export default function ERPPedidosPage() {
             <p><strong>Editorial:</strong> {seleccionado.provider_name_snapshot}</p>
             <p><strong>Colegio:</strong> {seleccionado.school_name_snapshot || "Pedido independiente"}</p>
             <p><strong>Productos:</strong> {seleccionado.items?.length ?? 0}</p>
+            <p><strong>Unidades totales:</strong> {resumenPedido.units}</p>
+            <p><strong>Costo editorial estimado (interno):</strong> {costoEstimado}</p>
             {confirmacionOperacion === "envio" && (
               <p className="mt-2 whitespace-pre-wrap text-xs"><strong>Constancia:</strong> {evidencia.trim()}</p>
             )}
