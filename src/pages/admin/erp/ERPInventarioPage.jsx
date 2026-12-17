@@ -315,14 +315,25 @@ export default function ERPInventarioPage() {
                 {editoriales.map((nombre) => <option key={nombre} value={nombre}>{nombre}</option>)}
               </select>
             </div>
-            <p className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs leading-5 text-gray-700">
-              «Conformes» indica libros físicos aptos; pueden incluir unidades reservadas.
-              El saldo libre para otras entregas se calcula al preparar cada entrega.
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
+              <p className="max-w-2xl text-xs leading-5 text-gray-700">
+                Este listado suma las existencias de todas las ubicaciones.
+                Para saber dónde están los libros —Almacén Principal, feria, tienda o consignación—
+                consulta su ubicación física. «Conformes» también puede incluir unidades reservadas.
+              </p>
+              <Link to="/admin/erp/almacen/stock-por-almacen"
+                className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-red-700 bg-white px-3 text-xs font-bold text-red-700 transition-colors hover:bg-red-50">
+                <FiMapPin size={15} aria-hidden="true" /> Ver ubicación de los libros
+              </Link>
+            </div>
             <div className="max-h-96 space-y-2 overflow-y-auto overscroll-contain sm:hidden">
               {visibles.map((item) => (
                 <article key={item.product_id} className="min-w-0 rounded-lg border border-gray-200 bg-white p-3">
                   <h3 className="break-words text-sm font-bold text-gray-950">{item.product}</h3>
+                  <Link to={`/admin/erp/almacen/stock-por-almacen?buscar=${encodeURIComponent(item.product)}`}
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-red-700 hover:underline">
+                    <FiMapPin aria-hidden="true" /> Ver almacén y lote
+                  </Link>
                   <p className="mt-1 text-xs text-gray-600">{item.editorial}</p>
                   <dl className="mt-3 grid grid-cols-2 gap-2">
                     {[
@@ -369,7 +380,13 @@ export default function ERPInventarioPage() {
                 </thead>
                 <tbody>
                   {visibles.map((item) => <tr key={item.product_id} className="border-b border-gray-100 transition hover:bg-gray-50">
-                    <td className="p-2 font-semibold text-gray-900">{item.product}</td>
+                    <td className="p-2 font-semibold text-gray-900">
+                      <span className="block">{item.product}</span>
+                      <Link to={`/admin/erp/almacen/stock-por-almacen?buscar=${encodeURIComponent(item.product)}`}
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-red-700 hover:underline">
+                        <FiMapPin aria-hidden="true" /> Ver ubicación
+                      </Link>
+                    </td>
                     <td className="p-2 text-gray-600">{item.editorial}</td>
                     {[item.physical, item.available, item.nonconforming, item.extra_included].map((value, indice) => (
                       <td key={indice} className="p-2 text-right font-semibold tabular-nums">{value}</td>
