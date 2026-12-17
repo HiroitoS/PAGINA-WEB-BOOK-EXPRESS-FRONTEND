@@ -176,16 +176,19 @@ const NAV_SECTIONS = [
     permissions: ["purchasing.view_purchasing", "warehouse.view_receiving", "warehouse.view_warehouse_locations"],
     children: [
       {
-        label: "Pedidos a Editoriales",
-        to: "/admin/erp/compras/pedidos",
+        type: "subgroup",
+        label: "Compras",
         icon: <FaClipboardList />,
+        basePath: "/admin/erp/compras/",
         permissions: ["purchasing.view_purchasing"],
-      },
-      {
-        label: "Documentos electrónicos SUNAT",
-        to: "/admin/erp/documentos-electronicos",
-        icon: <FaClipboardList />,
-        roles: ADMIN_ONLY_ROLES,
+        children: [
+          {
+            label: "Pedidos a Editoriales",
+            to: "/admin/erp/compras/pedidos",
+            icon: <FaClipboardList />,
+            permissions: ["purchasing.view_purchasing"],
+          },
+        ],
       },
       {
         type: "subgroup",
