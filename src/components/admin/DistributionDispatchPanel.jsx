@@ -287,7 +287,7 @@ export default function DistributionDispatchPanel({
               </p>
               <button type="button" disabled={busy} className={buttonPrimary}
                 onClick={() => run("simulation")}>
-                <FiTruck aria-hidden="true" /> Simular salida a feria
+                <FiTruck aria-hidden="true" /> Simular salida al destino
               </button>
             </section>
           )}
@@ -384,7 +384,7 @@ export default function DistributionDispatchPanel({
           {dispatch.status === "in_transit" && (
             <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
               <h5 className="text-sm font-bold text-gray-950">
-                {dispatch.evidence_kind === "simulation" ? "Recepción simulada en feria" : "Recepción en el destino"}
+                {dispatch.evidence_kind === "simulation" ? "Recepción simulada en destino" : "Recepción en el destino"}
               </h5>
               <p className="text-xs leading-5 text-gray-700">
                 {dispatch.evidence_kind === "simulation"
@@ -451,7 +451,7 @@ export default function DistributionDispatchPanel({
                     || dispatch.lines.some((line) => Number(counts[line.id]) !== line.quantity)}
                   onClick={() => run("arrival")}>
                   <FiCheckCircle aria-hidden="true" /> {dispatch.evidence_kind === "simulation"
-                    ? "Simular recepción en feria" : "Cerrar entrega y confirmar recepción"}
+                    ? "Simular recepción en destino" : "Cerrar entrega y confirmar recepción"}
                 </button>
               )}
             </div>
