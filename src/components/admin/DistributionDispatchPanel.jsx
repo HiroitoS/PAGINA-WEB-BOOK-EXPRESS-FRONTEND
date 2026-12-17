@@ -96,14 +96,23 @@ export default function DistributionDispatchPanel({
         next = await crearDocumentoInterno(operation.id, documentKey);
         setDocumentKey(crypto.randomUUID());
         setNotice("Orden interna generada. Todavía no se ha despachado mercadería.");
-      } else if (action === "dispatch") {
+      } else if (action === "dispatch" || action === "simulation") {
         next = await confirmarSalidaInterna(operation.id, {
-          evidence_kind: basis,
-          external_guide_reference: guideRef.trim().toUpperCase(),
-          exception_justification: exemption.trim(),
-          physical_dispatch_confirmed: dispatchChecked,
+          ...(action === "simulation" ? {
+            evidence_kind: "simulation",
+            external_guide_reference: "",
+            exception_justification: "",
+            physical_dispatch_confirmed: true,
+          } : {
+            evidence_kind: basis,
+            external_guide_reference: guideRef.trim().toUpperCase(),
+            exception_justification: exemption.trim(),
+            physical_dispatch_confirmed: dispatchChecked,
+          }),
         });
-        setNotice("Salida registrada. Los libros están en tránsito, sin ingresar al destino.");
+        setNotice(action === "simulation"
+          ? "Salida de prueba registrada en la base de desarrollo. Los libros están en tránsito."
+          : "Salida registrada. Los libros están en tránsito, sin ingresar al destino.");
       } else if (action === "report_incident") {
         next = await registrarDiferenciaLlegada(operation.id, {
           receiver_name: receiverName.trim(),
@@ -268,11 +277,26 @@ export default function DistributionDispatchPanel({
             />
           )}
 
+          {dispatch.status === "documented" && dispatch.simulation_allowed && canManage && canMoveStock && (
+            <section className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-4">
+              <h5 className="text-sm font-bold text-blue-950">Prueba de despacho · solo desarrollo</h5>
+              <p className="text-xs leading-5 text-blue-900">
+                Para comprobar los movimientos del ERP sin transporte real. Este botón no genera
+                una GRE, no declara una exoneración legal y no debe usarse para mercadería
+                que realmente salga del local. Modifica únicamente el inventario de desarrollo.
+              </p>
+              <button type="button" disabled={busy} className={buttonPrimary}
+                onClick={() => run("simulation")}>
+                <FiTruck aria-hidden="true" /> Simular salida a feria
+              </button>
+            </section>
+          )}
           {dispatch.status === "documented" && (
-            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4">
-              <h5 className="text-sm font-bold text-amber-950">
-                Confirmar una salida real (no es obligatorio durante la preparación)
-              </h5>
+            <details className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+              <summary className="cursor-pointer text-sm font-bold text-amber-950">
+                Salida física real · registrar documentación de transporte
+              </summary>
+              <div className="mt-3 space-y-3">
               <p className="text-xs leading-5 text-amber-900">
                 El documento BE-SI ya se generó automáticamente: puedes imprimirlo
                 y utilizarlo para verificar los lotes y responsables de esta entrega.
@@ -353,7 +377,8 @@ export default function DistributionDispatchPanel({
                   <FiTruck aria-hidden="true" /> Confirmar salida física
                 </button>
               )}
-            </div>
+              </div>
+            </details>
           )}
 
           {dispatch.status === "in_transit" && (
