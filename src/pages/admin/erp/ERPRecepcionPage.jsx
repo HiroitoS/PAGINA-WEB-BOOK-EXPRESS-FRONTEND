@@ -119,6 +119,9 @@ function validarLineas(lineas) {
     const llegada = Number(linea.quantity_arrived);
     const observada = Number(linea.quantity_observed);
     const documentada = linea.quantity_documented;
+    if (documentada == null || documentada === "") {
+      return `Indica cuántas unidades señala la guía para ${linea.producto}.`;
+    }
     if (documentada !== null && documentada !== undefined && documentada !== ""
       && (!Number.isSafeInteger(Number(documentada)) || Number(documentada) < 0)) {
       return `La cantidad indicada en la guía para ${linea.producto} debe ser un número entero, sin decimales.`;
@@ -586,7 +589,7 @@ export default function ERPRecepcionPage() {
           quantity_observed: observada,
           quantity_accepted: Math.min(llegada - observada, linea.pendientes),
           quantity_extra: Math.max(0, llegada - observada - linea.pendientes),
-          quantity_documented: cantidades[linea.item_id]?.documentada === "" ? null : Number(cantidades[linea.item_id]?.documentada ?? linea.pendientes),
+          quantity_documented: cantidades[linea.item_id]?.documentada == null || cantidades[linea.item_id]?.documentada === "" ? null : Number(cantidades[linea.item_id].documentada),
           pendientes: linea.pendientes,
           producto: linea.producto,
         };
@@ -830,7 +833,7 @@ export default function ERPRecepcionPage() {
   const resumenPropuesta = lineasPreparadas.reduce((total, linea) => {
     const valores = cantidades[linea.item_id];
     if (!valores || String(valores.llegada ?? "").trim() === "") return total;
-    const guia = Number(valores.documentada ?? linea.pendientes);
+    const guia = valores.documentada == null || valores.documentada === "" ? NaN : Number(valores.documentada);
     const fisico = Number(valores.llegada);
     const observados = Number(valores.observada ?? 0);
     if (![guia, fisico, observados].every(Number.isSafeInteger)
@@ -1069,7 +1072,7 @@ export default function ERPRecepcionPage() {
                   <div><p className="text-xs text-gray-600">Pendientes</p><p className="text-lg font-black text-amber-800">{resumenSeleccion.pendientes}</p></div>
                 </div>
                 <p className="text-sm leading-6 text-gray-600">
-                  Indica cuántos libros señala el documento y cuántos llegaron realmente.
+                  Para una recepción parcial escribe en «Guía» solo las unidades de esta entrega, no el total del pedido. En «Físico» registra las unidades que realmente contaste.
                   Las cantidades de libros son siempre unidades enteras, sin decimales.
                   Si llegan menos de los solicitados, el saldo seguirá pendiente.
                   Separa los libros dañados o incorrectos en «Observados».
@@ -1143,7 +1146,7 @@ export default function ERPRecepcionPage() {
                           <label className="text-xs font-semibold text-gray-700">
                             Según documento
                             <input type="number" min="0" step="1" inputMode="numeric"
-                              value={cantidades[linea.item_id]?.documentada ?? String(linea.pendientes)}
+                              value={cantidades[linea.item_id]?.documentada ?? ""}
                               onChange={(event) => cambiarCantidad(linea.item_id, "documentada", event.target.value)}
                               disabled={!puedeCrear || procesando}
                               className="mt-1 min-h-11 w-full rounded-lg border border-gray-300 px-3 text-sm" />
@@ -1182,7 +1185,7 @@ export default function ERPRecepcionPage() {
                     <tr>
                        <th className="sticky left-0 z-10 min-w-52 max-w-72 bg-white py-2 pr-2">Producto / pedido</th>
                        <th className="px-1 text-center">Saldo</th>
-                       <th className="px-1">Guía</th>
+                       <th className="px-1" title="Unidades declaradas en esta guía, no todo el pedido">Guía actual</th>
                        <th className="px-1">Físico</th>
                        <th className="px-1">Observados</th>
                        <th className="px-1 text-center">Adic.</th>
@@ -1213,7 +1216,7 @@ export default function ERPRecepcionPage() {
                           </td>
                           <td className="px-1 text-center font-semibold tabular-nums text-amber-800" title={`Solicitadas: ${linea.solicitadas} · Aceptadas anteriores: ${linea.aceptadas}`}>{linea.pendientes}</td>
                           <td className="px-2"><input aria-label={`Guía ${linea.producto} ${linea.pedido}`} type="number" min="0" step="1"
-                            className="w-14 rounded-lg border border-gray-300 px-1.5 py-1.5 text-center tabular-nums" value={cantidades[linea.item_id]?.documentada ?? String(linea.pendientes)}
+                            className="w-14 rounded-lg border border-gray-300 px-1.5 py-1.5 text-center tabular-nums" value={cantidades[linea.item_id]?.documentada ?? ""}
                             onChange={(event) => cambiarCantidad(linea.item_id, "documentada", event.target.value)} disabled={!puedeCrear || procesando} /></td>
                           <td className="px-2"><input aria-label={`Conteo físico ${linea.producto} ${linea.pedido}`} type="number" min="0" step="1"
                             className="w-14 rounded-lg border border-gray-300 px-1.5 py-1.5 text-center tabular-nums" value={llegada}
