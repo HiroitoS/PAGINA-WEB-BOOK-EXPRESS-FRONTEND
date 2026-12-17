@@ -1,4 +1,4 @@
-import logoBookExpress from "../../assets/brand/logo-book-express-negro-recortado.png";
+import logoBookExpress from "../../assets/brand/logo-book-express-aprobado";
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -42,7 +42,7 @@ export default function printInternalDispatch(data) {
   const printWindow = window.open("", "_blank");
   if (!printWindow) return false;
 
-  const logoUrl = escapeHtml(new URL(logoBookExpress, window.location.href).href);
+  const logoUrl = escapeHtml(logoBookExpress);
   const rows = (data.lines ?? []).map((line, index) => `
     <tr>
       <td class="number">${index + 1}</td>
@@ -71,7 +71,7 @@ export default function printInternalDispatch(data) {
     .top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
       gap: 12px; padding-bottom: 12px; border-bottom: 3px solid #bd0000; }
     .logo { display: inline-flex; align-items: center; justify-content: center;
-      width: 115px; min-height: 66px; padding: 6px; background: #070b13; border-radius: 5px; }
+      width: 115px; min-height: 66px; padding: 6px; background: transparent; border-radius: 5px; }
     .logo img { display: block; width: 100%; max-height: 56px; object-fit: contain; }
     .center { text-align: center; }
     .center .business { font-size: 13px; font-weight: 800; letter-spacing: 0.04em; }
@@ -138,6 +138,7 @@ export default function printInternalDispatch(data) {
       <div class="doc-id"><small>N.º DE CONTROL INTERNO</small>
         <strong>${escapeHtml(data.document_number)}</strong></div>
     </header>
+    ${data.evidence_kind === "simulation" ? '<p class="status"><strong>PRUEBA DE DESARROLLO · NO ACREDITA TRASLADO FÍSICO NI SUNAT</strong></p>' : ""}
     <h1>ORDEN INTERNA DE SALIDA Y ENTREGA</h1>
     <p class="subtitle">Documento logístico interno · no es comprobante ni guía de remisión SUNAT</p>
     ${data.recipient_name ? `<div class="status"><strong>Recepción física confirmada:</strong>
@@ -174,6 +175,7 @@ export default function printInternalDispatch(data) {
     <div class="status"><strong>Estado:</strong>
       ${escapeHtml(statusLabels[data.status] ?? data.status)}
       ${data.external_guide_reference ? `<br><strong>GRE externa declarada:</strong> ${escapeHtml(data.external_guide_reference)}` : ""}
+      ${data.evidence_kind === "simulation" ? "<br><strong>Solo simulación en desarrollo · sin desplazamiento físico</strong>" : ""}
       ${data.recipient_name ? `<br><strong>Responsable que recibió:</strong> ${escapeHtml(data.recipient_name)}` : ""}
     </div>
     ${data.dispatched_at ? `
