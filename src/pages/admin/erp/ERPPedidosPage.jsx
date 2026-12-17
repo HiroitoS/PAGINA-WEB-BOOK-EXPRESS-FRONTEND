@@ -514,11 +514,22 @@ export default function ERPPedidosPage() {
               )}
               {puedeVerFacturas &&
                 ["approved", "sent", "partially_received", "received", "closed_partial"].includes(seleccionado.status) && (
-                  <SupplierInvoicePanel
-                    key={seleccionado.id}
-                    pedido={seleccionado}
-                    puedeAdministrar={puedeRegistrarFacturas}
-                  />
+                  <details className="rounded-xl border border-gray-200 bg-white p-3">
+                    <summary className="cursor-pointer text-sm font-bold text-gray-900">
+                      Facturas y costos de editorial · Administración
+                    </summary>
+                    <p className="mt-2 text-xs text-gray-600">
+                      Registro documental y conciliación de costos. No genera una nueva recepción
+                      ni modifica las existencias físicas de Almacén.
+                    </p>
+                    <div className="mt-3">
+                      <SupplierInvoicePanel
+                        key={seleccionado.id}
+                        pedido={seleccionado}
+                        puedeAdministrar={puedeRegistrarFacturas}
+                      />
+                    </div>
+                  </details>
                 )}
               {seleccionado.status === "draft" && (
                 <p className="text-xs text-gray-500">
