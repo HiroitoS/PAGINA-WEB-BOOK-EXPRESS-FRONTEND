@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { FiAlertTriangle, FiArrowLeft, FiBox, FiMapPin, FiTruck } from "react-icons/fi";
 import {
   buscarLotesParaTraslado,
@@ -17,10 +17,11 @@ function formatoDinero(valor) {
 }
 
 export default function ERPStockPorAlmacenPage() {
+  const [searchParams] = useSearchParams();
   const [ubicaciones, setUbicaciones] = useState([]);
   const [resumen, setResumen] = useState(null);
   const [ubicacionId, setUbicacionId] = useState("");
-  const [busqueda, setBusqueda] = useState("");
+  const [busqueda, setBusqueda] = useState(() => searchParams.get("buscar")?.slice(0, 100) ?? "");
   const [pagina, setPagina] = useState(1);
   const [datos, setDatos] = useState({ results: [], count: 0, pages: 1 });
   const [cargando, setCargando] = useState(true);
