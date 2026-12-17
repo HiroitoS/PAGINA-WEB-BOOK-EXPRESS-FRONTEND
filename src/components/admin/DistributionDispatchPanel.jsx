@@ -383,10 +383,13 @@ export default function DistributionDispatchPanel({
 
           {dispatch.status === "in_transit" && (
             <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
-              <h5 className="text-sm font-bold text-gray-950">Recepción en el destino</h5>
+              <h5 className="text-sm font-bold text-gray-950">
+                {dispatch.evidence_kind === "simulation" ? "Recepción simulada en feria" : "Recepción en el destino"}
+              </h5>
               <p className="text-xs leading-5 text-gray-700">
-                Los libros están en tránsito; no están aún disponibles en destino.
-                El responsable cuenta cada lote recibido.
+                {dispatch.evidence_kind === "simulation"
+                  ? "Prueba local: los libros figuran en tránsito en el ERP. Registra cantidades y un responsable de ensayo para comprobar la entrada al destino; no representa una entrega física real."
+                  : "Los libros están en tránsito; no están aún disponibles en destino. El responsable cuenta cada lote recibido."}
               </p>
               <div className="space-y-2">
                 {dispatch.lines.map((line) => (
@@ -437,7 +440,9 @@ export default function DistributionDispatchPanel({
               <label className="flex items-start gap-2 text-xs leading-5 text-gray-900">
                 <input type="checkbox" checked={arrivalChecked}
                   onChange={(event) => setArrivalChecked(event.target.checked)} className="mt-0.5" />
-                Confirmo que la persona indicada recibió y contó físicamente los libros.
+                {dispatch.evidence_kind === "simulation"
+                  ? "Confirmo que los datos son de ensayo y deseo simular la recepción en el destino."
+                  : "Confirmo que la persona indicada recibió y contó físicamente los libros."}
               </label>
               {canManage && canMoveStock && (
                 <button type="button" className={buttonPrimary}
@@ -445,7 +450,8 @@ export default function DistributionDispatchPanel({
                     || dispatch.open_incident || !receiverValid
                     || dispatch.lines.some((line) => Number(counts[line.id]) !== line.quantity)}
                   onClick={() => run("arrival")}>
-                  <FiCheckCircle aria-hidden="true" /> Cerrar entrega y confirmar recepción
+                  <FiCheckCircle aria-hidden="true" /> {dispatch.evidence_kind === "simulation"
+                    ? "Simular recepción en feria" : "Cerrar entrega y confirmar recepción"}
                 </button>
               )}
             </div>
