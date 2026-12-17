@@ -825,6 +825,35 @@ export default function ERPRecepcionPage() {
     setConfirmacionAbierta(true);
   }
 
+  // Resumen de todos los productos, incluidos los ocultos por el filtro de nivel.
+  // La cantidad física vacía indica que esa línea no participa de esta entrega.
+  const resumenPropuesta = lineasPreparadas.reduce((total, linea) => {
+    const valores = cantidades[linea.item_id];
+    if (!valores || String(valores.llegada ?? "").trim() === "") return total;
+    const guia = Number(valores.documentada ?? linea.pendientes);
+    const fisico = Number(valores.llegada);
+    const observados = Number(valores.observada ?? 0);
+    if (![guia, fisico, observados].every(Number.isSafeInteger)
+        || guia < 0 || fisico < 0 || observados < 0 || observados > fisico) {
+      total.invalido = true;
+      return total;
+    }
+    const conformes = fisico - observados;
+    total.productos += 1;
+    total.guia += guia;
+    total.fisico += fisico;
+    total.observados += observados;
+    total.adicionales += Math.max(0, conformes - linea.pendientes);
+    total.alPedido += Math.min(conformes, linea.pendientes);
+    total.faltantesGuia += Math.max(0, guia - fisico);
+    return total;
+  }, { productos: 0, guia: 0, fisico: 0, observados: 0,
+       adicionales: 0, alPedido: 0, faltantesGuia: 0, invalido: false });
+  const saldoPedidoAntes = lineasPreparadas.reduce(
+    (total, linea) => total + linea.pendientes, 0,
+  );
+  const saldoPedidoDespues = saldoPedidoAntes - resumenPropuesta.alPedido;
+
   const totalLlegado = edicion?.lines.reduce((sum, linea) =>
     sum + Number(linea.quantity_arrived), 0) ?? 0;
   const totalObservado = edicion?.lines.reduce((sum, linea) =>
@@ -1205,6 +1234,41 @@ export default function ERPRecepcionPage() {
                 </div>
               </>
             )}
+            <div className="rounded-xl border border-gray-200 bg-gray-50 p-3" aria-label="Totales de recepción parcial">
+              <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-3 lg:grid-cols-6">
+                {[
+                  ["Productos contados", resumenPropuesta.productos],
+                  ["Según guía", resumenPropuesta.guia],
+                  ["Físico recibido", resumenPropuesta.fisico],
+                  ["Observados", resumenPropuesta.observados],
+                  ["Adicionales", resumenPropuesta.adicionales],
+                  ["Al pedido", resumenPropuesta.alPedido],
+                ].map(([nombre, valor]) => (
+                  <div key={nombre}>
+                    <p className="text-xs text-gray-600">{nombre}</p>
+                    <p className="text-lg font-black tabular-nums text-gray-950">{valor}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-gray-200 pt-3 text-sm">
+                <p>Saldo pendiente antes: <strong>{saldoPedidoAntes}</strong></p>
+                <p>Saldo pendiente después de validar: <strong>{saldoPedidoDespues}</strong></p>
+              </div>
+              {resumenPropuesta.faltantesGuia > 0 && (
+                <p className="mt-2 text-xs font-semibold text-amber-800">
+                  Faltantes frente a la guía: {resumenPropuesta.faltantesGuia} unidades.
+                </p>
+              )}
+              {resumenPropuesta.invalido && (
+                <p role="alert" className="mt-2 text-xs text-red-700">
+                  Revisa las cantidades: hay datos inválidos.
+                </p>
+              )}
+              <p className="mt-2 text-xs text-gray-600">
+                Incluye todas las líneas contadas, aunque filtres por nivel.
+                El inventario se actualiza al validar, no al guardar el borrador.
+              </p>
+            </div>
             <label className="block text-xs font-bold text-gray-700">Observaciones generales
               <textarea className={`mt-1 ${estilosCampo}`} rows={2} value={documento.notes}
                 onChange={(event) => setDocumento((actual) => ({ ...actual, notes: event.target.value }))}
