@@ -295,6 +295,20 @@ export async function listarUbicacionesParaSolicitud() {
   return data;
 }
 
+export async function buscarColegiosParaSolicitud(q) {
+  const { data } = await axiosClient.get(`${INTERNAL_REQUEST_BASE}/colegios/`, {
+    params: { q },
+  });
+  return data;
+}
+
+export async function crearEntregaDesdeSolicitud(id) {
+  const { data } = await axiosClient.post(
+    `${INTERNAL_REQUEST_BASE}/${id}/crear-entrega/`, {},
+  );
+  return data;
+}
+
 export async function buscarLibrosParaSolicitud(q) {
   const { data } = await axiosClient.get(`${INTERNAL_REQUEST_BASE}/productos/`, {
     params: { q },
