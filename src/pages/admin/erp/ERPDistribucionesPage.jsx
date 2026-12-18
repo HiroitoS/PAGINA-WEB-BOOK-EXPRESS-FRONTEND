@@ -886,7 +886,10 @@ export default function ERPDistribucionesPage() {
                 || form.mode === "point_of_sale") && matchingLocations.length === 0 && (
                 <p className="rounded-lg border border-gray-300 bg-gray-50 p-3 text-xs leading-5 text-gray-700">
                   No existe un destino disponible para esta modalidad y colegio.
-                  {" "}<Link to="/admin/erp/almacen/ubicaciones"
+                  {" "}<Link
+                    to={form.mode === "fair"
+                      ? "/admin/erp/almacen/ubicaciones"
+                      : "/admin/erp/almacen/ubicaciones?seccion=lugares"}
                     className="font-bold text-red-700 underline underline-offset-2">
                     Revisar ubicaciones
                   </Link>.
