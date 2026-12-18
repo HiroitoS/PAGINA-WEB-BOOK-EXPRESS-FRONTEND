@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { FiArrowLeft, FiClipboard, FiPlus, FiSearch, FiTrash2 } from "react-icons/fi";
 import {
   buscarLibrosParaSolicitud,
+  buscarColegiosParaSolicitud,
+  crearEntregaDesdeSolicitud,
   crearSolicitudMercaderia,
   listarSolicitudesMercaderia,
   listarUbicacionesParaSolicitud,
@@ -21,7 +23,7 @@ const statusLabels = {
   cancelled: "Anulada",
 };
 const emptyForm = {
-  source_id: "", destination_id: "", responsible_name: "",
+  source_id: "", destination_id: "", school_id: "", responsible_name: "",
   operation_name: "", needed_on: "", notes: "",
 };
 
@@ -34,9 +36,11 @@ function readableDate(value) {
 }
 
 export default function ERPSolicitudesMercaderiaPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const canManage = userHasPermission(user, ["warehouse.manage_internal_stock_requests"]);
   const canApprove = userHasPermission(user, ["warehouse.approve_internal_stock_requests"]);
+  const canPrepareDelivery = userHasPermission(user, ["warehouse.manage_distribution_operations"]);
   const [locations, setLocations] = useState([]);
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [errorOptions, setErrorOptions] = useState("");
@@ -53,6 +57,10 @@ export default function ERPSolicitudesMercaderiaPage() {
   const [form, setForm] = useState(emptyForm);
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID());
   const [selected, setSelected] = useState([]);
+  const [schoolSearch, setSchoolSearch] = useState("");
+  const [schoolMatches, setSchoolMatches] = useState([]);
+  const [schoolSearching, setSchoolSearching] = useState(false);
+  const [schoolError, setSchoolError] = useState("");
   const [search, setSearch] = useState("");
   const [matches, setMatches] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -125,6 +133,27 @@ export default function ERPSolicitudesMercaderiaPage() {
     return () => { ignore = true; clearTimeout(timer); };
   }, [search, formOpen]);
 
+  useEffect(() => {
+    if (!formOpen || schoolSearch.trim().length < 2) return undefined;
+    let ignore = false;
+    const timer = window.setTimeout(() => {
+      setSchoolSearching(true);
+      buscarColegiosParaSolicitud(schoolSearch.trim())
+        .then((items) => {
+          if (ignore) return;
+          setSchoolMatches(Array.isArray(items) ? items : []);
+          setSchoolError("");
+        })
+        .catch(() => {
+          if (ignore) return;
+          setSchoolMatches([]);
+          setSchoolError("No pudimos buscar colegios. Inténtalo nuevamente.");
+        })
+        .finally(() => { if (!ignore) setSchoolSearching(false); });
+    }, 300);
+    return () => { ignore = true; window.clearTimeout(timer); };
+  }, [schoolSearch, formOpen]);
+
   function changeForm(key, value) {
     setForm((current) => ({ ...current, [key]: value }));
   }
@@ -149,6 +178,9 @@ export default function ERPSolicitudesMercaderiaPage() {
       ...emptyForm, source_id: current.source_id,
     }));
     setSelected([]);
+    setSchoolSearch("");
+    setSchoolMatches([]);
+    setSchoolError("");
     setSearch("");
     setMatches([]);
     setSearchError("");
@@ -170,6 +202,13 @@ export default function ERPSolicitudesMercaderiaPage() {
       setError("Selecciona al menos un libro para solicitar.");
       return;
     }
+    const selectedDestination = locations.find((location) =>
+      String(location.id) === String(form.destination_id));
+    if (["fair", "consignment"].includes(selectedDestination?.kind)
+        && !form.school_id) {
+      setError("Selecciona el colegio que recibirá los libros.");
+      return;
+    }
     const lines = selected.map((line) => ({
       product_id: line.product_id, quantity: Number(line.quantity),
     }));
@@ -184,6 +223,7 @@ export default function ERPSolicitudesMercaderiaPage() {
         idempotency_key: requestKey,
         source_id: Number(form.source_id),
         destination_id: Number(form.destination_id),
+        school_id: form.school_id ? Number(form.school_id) : null,
         needed_on: form.needed_on || null,
         items: lines,
       });
@@ -222,6 +262,23 @@ export default function ERPSolicitudesMercaderiaPage() {
       refresh();
     } catch (err) {
       setError(warehouseErrorMessage(err, "No pudimos actualizar la solicitud. Inténtalo nuevamente."));
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function prepareApprovedRequest(record) {
+    if (processing || record.status !== "approved") return;
+    setProcessing(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await crearEntregaDesdeSolicitud(record.id);
+      navigate(`/admin/erp/almacen/distribuciones?entrega=${response.operation_id}`);
+    } catch (err) {
+      setError(warehouseErrorMessage(
+        err, "No pudimos crear la entrega. Revisa el destino y el colegio de la solicitud.",
+      ));
     } finally {
       setProcessing(false);
     }
@@ -283,6 +340,46 @@ export default function ERPSolicitudesMercaderiaPage() {
                     {locations.filter((loc) => String(loc.id) !== form.source_id).map((loc) => <option key={loc.id} value={loc.id}>{loc.name}</option>)}
                   </select>
                 </label>
+                <div className="min-w-0 sm:col-span-2">
+                  <label htmlFor="buscar-colegio-solicitud"
+                    className="text-sm font-semibold text-gray-800">
+                    Colegio {requiresOperation ? "(obligatorio)" : "(opcional)"}
+                  </label>
+                  <input id="buscar-colegio-solicitud" type="search"
+                    className={inputClass}
+                    value={schoolSearch}
+                    required={requiresOperation}
+                    placeholder="Busca y selecciona el colegio del CRM"
+                    onChange={(event) => {
+                      setSchoolSearch(event.target.value);
+                      setForm((current) => ({ ...current, school_id: "" }));
+                      setSchoolMatches([]);
+                    }} />
+                  {form.school_id && <p className="mt-1 text-xs font-semibold text-gray-700">
+                    Colegio vinculado correctamente a la solicitud.
+                  </p>}
+                  {schoolError && <p role="alert" className="mt-1 text-xs text-red-800">{schoolError}</p>}
+                  {schoolSearching && <p className="mt-1 text-xs text-gray-600">Buscando colegios…</p>}
+                  {schoolMatches.length > 0 && !form.school_id && (
+                    <div className="mt-1 max-h-48 space-y-1 overflow-y-auto rounded-lg border border-gray-200 bg-white p-2">
+                      {schoolMatches.map((school) => (
+                        <button key={school.id} type="button"
+                          className="block min-h-10 w-full rounded-lg px-2 text-left text-sm text-gray-800 hover:bg-red-50"
+                          onClick={() => {
+                            setForm((current) => ({ ...current, school_id: String(school.id) }));
+                            setSchoolSearch(school.name);
+                            setSchoolMatches([]);
+                          }}>
+                          {school.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <p className="mt-1 text-xs text-gray-500">
+                    En ferias y consignaciones este dato identifica la custodia por colegio.
+                    La tienda puede recibir mercadería sin adopción.
+                  </p>
+                </div>
                 <label className="text-sm font-semibold text-gray-800">Responsable de recepción
                   <input className={inputClass} required maxLength={180} value={form.responsible_name}
                     onChange={(e) => changeForm("responsible_name", e.target.value)}
@@ -389,7 +486,10 @@ export default function ERPSolicitudesMercaderiaPage() {
                     <div className="min-w-0">
                       <p className="text-sm font-black text-gray-950">Solicitud N.º {record.id}</p>
                       <p className="mt-1 break-words text-sm text-gray-800">{record.source_name} → {record.destination_name}</p>
-                      <p className="mt-1 text-xs text-gray-600">{record.operation_name || "Sin referencia adicional"} · {readableDate(record.created_at)}</p>
+                      <p className="mt-1 text-xs text-gray-600">
+                        {record.school_name ? `${record.school_name} · ` : ""}
+                        {record.operation_name || "Movimiento de almacén"} · {readableDate(record.created_at)}
+                      </p>
                     </div>
                     <span className="rounded-lg bg-gray-100 px-3 py-2 text-xs font-bold text-gray-800">{statusLabels[record.status] || record.status}</span>
                   </div>
@@ -398,6 +498,19 @@ export default function ERPSolicitudesMercaderiaPage() {
                       className="min-h-11 rounded-lg border border-gray-300 px-3 text-sm font-bold text-gray-700">
                       {expandedId === record.id ? "Ocultar detalle" : "Ver libros e historial"}
                     </button>
+                    {record.status === "approved" && canPrepareDelivery && !record.distribution_operation_id && (
+                      <button type="button" disabled={processing}
+                        onClick={() => prepareApprovedRequest(record)}
+                        className="min-h-11 rounded-lg bg-red-700 px-3 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-50">
+                        Preparar entrega
+                      </button>
+                    )}
+                    {record.distribution_operation_id && (
+                      <Link to={`/admin/erp/almacen/distribuciones?entrega=${record.distribution_operation_id}`}
+                        className="inline-flex min-h-11 items-center rounded-lg border border-gray-300 px-3 text-sm font-bold text-gray-800 hover:text-red-700">
+                        Ver entrega
+                      </Link>
+                    )}
                     {record.status === "submitted" && canApprove && (
                       <>
                         <button type="button" onClick={() => { setDecisionNote(""); setConfirmation({ id: record.id, action: "aprobar" }); }}
@@ -451,7 +564,9 @@ export default function ERPSolicitudesMercaderiaPage() {
       </section>
       <p className="rounded-xl bg-gray-50 p-3 text-xs leading-5 text-gray-600">
         <FiClipboard aria-hidden="true" className="mr-2 inline" /> La aprobación es administrativa.
-        El despacho, los packs y la recepción en destino se registrarán cuando estén disponibles sus procesos.
+        Una vez aprobada la solicitud, selecciona «Preparar entrega». El ERP utilizará
+        el mismo conteo, guía interna, salida y recepción que las entregas desde CRM.
+        Aprobar no mueve existencias.
       </p>
       <ConfirmActionDialog
         open={Boolean(confirmation)} title="Confirmar decisión" processing={processing}
