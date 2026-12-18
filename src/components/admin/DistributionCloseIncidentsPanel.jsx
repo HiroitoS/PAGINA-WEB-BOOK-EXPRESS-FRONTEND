@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FiAlertTriangle, FiCheckCircle } from "react-icons/fi";
+import { FiAlertTriangle, FiCheckCircle, FiChevronDown } from "react-icons/fi";
 import { registrarDiferenciaCierre, registrarHallazgoCierre } from "../../api/warehouseApi";
 
 const inputClass = "min-h-10 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 focus:border-red-700 focus:outline-none";
@@ -32,6 +32,7 @@ export default function DistributionCloseIncidentsPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [expanded, setExpanded] = useState(() => (dispatch.close_incidents?.length ?? 0) > 0);
   const incidents = dispatch.close_incidents ?? [];
   const lines = dispatch.lines ?? [];
   const reportedByLine = incidents.reduce((totals, incident) => {
@@ -83,19 +84,38 @@ export default function DistributionCloseIncidentsPanel({
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4" aria-labelledby="closing-incidents-heading">
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wide text-red-700">Control de inventario</p>
-        <h5 id="closing-incidents-heading" className="mt-1 text-sm font-black text-gray-950">
-          Diferencias y libros encontrados después del conteo
-        </h5>
-        <p className="mt-1 text-xs leading-5 text-gray-600">
-          Registra lo observado al cierre de feria, consignación o punto de venta.
-          Un hallazgo no suma libros al almacén ni demuestra que se vendieron.
-          Jefatura deberá comprobar la ubicación y aprobar la regularización aplicable.
-        </p>
+    <section className="rounded-xl border border-gray-200 bg-white p-3"
+      aria-labelledby="closing-incidents-heading">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-gray-600">
+            Revisión opcional
+          </p>
+          <h5 id="closing-incidents-heading" className="mt-1 text-sm font-black text-gray-950">
+            Diferencias de inventario
+          </h5>
+          <p className="mt-1 text-xs leading-5 text-gray-600">
+            {incidents.length
+              ? `${incidents.length} observación(es) registrada(s). Revisa su seguimiento.`
+              : "Sin diferencias registradas. No necesitas completar ningún formulario."}
+          </p>
+        </div>
+        <button type="button" aria-expanded={expanded} aria-controls={`cierre-incidencias-${operationId}`}
+          onClick={() => setExpanded((value) => !value)}
+          className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-900 hover:border-red-600">
+          {expanded ? "Ocultar control" : incidents.length ? "Ver observaciones" : "Registrar una diferencia"}
+          <FiChevronDown aria-hidden="true" className={expanded ? "rotate-180" : ""} />
+        </button>
       </div>
 
+      {expanded && (
+        <div id={`cierre-incidencias-${operationId}`} className="mt-4 space-y-4 border-t border-gray-200 pt-4">
+          <p className="text-xs leading-5 text-gray-600">
+            Usa este control únicamente si detectaste libros faltantes, dañados o
+            encontrados posteriormente en feria, consignación o punto de venta.
+            Registrar una observación no modifica las existencias ni demuestra una venta.
+            Jefatura revisará la diferencia antes de cualquier regularización.
+          </p>
       {incidents.length > 0 ? (
         <div className="space-y-2">
           {incidents.map((incident) => (
@@ -153,6 +173,7 @@ export default function DistributionCloseIncidentsPanel({
               Registrar observación
             </button>
           </form>
+          {incidents.some((item) => item.found_quantity < item.quantity) && (
           <form onSubmit={recordFinding} className="space-y-3 rounded-xl border border-gray-200 p-3">
             <h6 className="text-sm font-bold text-gray-950">Registrar libros encontrados</h6>
             <label className="block text-xs font-semibold text-gray-800">Observación original
@@ -173,10 +194,13 @@ export default function DistributionCloseIncidentsPanel({
               Registrar hallazgo
             </button>
           </form>
+          )}
         </div>
       )}
       {error && <p role="alert" className="flex gap-2 rounded-lg bg-red-50 p-3 text-xs text-red-800"><FiAlertTriangle />{error}</p>}
       {success && <p role="status" className="flex gap-2 rounded-lg bg-gray-50 p-3 text-xs text-gray-800"><FiCheckCircle />{success}</p>}
+        </div>
+      )}
     </section>
   );
 }
