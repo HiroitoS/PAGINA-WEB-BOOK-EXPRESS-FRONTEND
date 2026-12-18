@@ -369,6 +369,8 @@ export default function ERPSolicitudesMercaderiaPage() {
                       setSchoolSearch(event.target.value);
                       setForm((current) => ({ ...current, school_id: "" }));
                       setSchoolMatches([]);
+                      setSchoolSearching(false);
+                      setSchoolError("");
                     }} />
                   {form.school_id && <p className="mt-1 text-xs font-semibold text-gray-700">
                     Colegio vinculado correctamente a la solicitud.
