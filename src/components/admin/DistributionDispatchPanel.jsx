@@ -96,23 +96,14 @@ export default function DistributionDispatchPanel({
         next = await crearDocumentoInterno(operation.id, documentKey);
         setDocumentKey(crypto.randomUUID());
         setNotice("Guía interna generada. Todavía no se ha movido mercadería.");
-      } else if (action === "dispatch" || action === "simulation") {
+      } else if (action === "dispatch" || action === "internal") {
         next = await confirmarSalidaInterna(operation.id, {
-          ...(action === "simulation" ? {
-            evidence_kind: "simulation",
-            external_guide_reference: "",
-            exception_justification: "",
-            physical_dispatch_confirmed: true,
-          } : {
-            evidence_kind: basis,
-            external_guide_reference: guideRef.trim().toUpperCase(),
-            exception_justification: exemption.trim(),
-            physical_dispatch_confirmed: dispatchChecked,
-          }),
+          evidence_kind: action === "internal" ? "internal_control" : basis,
+          external_guide_reference: action === "internal" ? "" : guideRef.trim().toUpperCase(),
+          exception_justification: action === "internal" ? "" : exemption.trim(),
+          physical_dispatch_confirmed: dispatchChecked,
         });
-        setNotice(action === "simulation"
-          ? "Salida interna registrada en el entorno de pruebas. Los libros están en tránsito."
-          : "Salida registrada. Los libros están en tránsito, sin ingresar al destino.");
+        setNotice("Salida registrada en el control interno. Los libros están en tránsito.");
       } else if (action === "report_incident") {
         next = await registrarDiferenciaLlegada(operation.id, {
           receiver_name: receiverName.trim(),
@@ -277,27 +268,33 @@ export default function DistributionDispatchPanel({
             />
           )}
 
-          {dispatch.status === "documented" && dispatch.simulation_allowed && canManage && canMoveStock && (
+          {dispatch.status === "documented" && canManage && canMoveStock && (
             <section className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
               <h5 className="text-sm font-bold text-gray-950">Registrar salida del almacén</h5>
               <p className="text-xs leading-5 text-gray-700">
-                La guía interna ya identifica los libros, el colegio y el destino.
-                Confirma el movimiento para pasarlos a «En tránsito».
+                La guía interna identifica los libros, el colegio y el destino.
+                Al confirmar se descuenta del origen y pasa a «En tránsito»;
+                el destino lo incorpora cuando confirma la recepción.
               </p>
-              <p className="text-xs font-semibold text-amber-800">
-                Entorno de pruebas: esta operación solo actualiza los saldos de desarrollo.
-                La guía interna no sustituye documentos exigibles para transporte real.
+              <label className="flex items-start gap-2 text-xs text-gray-900">
+                <input type="checkbox" checked={dispatchChecked} className="mt-0.5"
+                  onChange={(event) => setDispatchChecked(event.target.checked)} />
+                He revisado la guía interna y confirmo este movimiento de mercadería.
+              </label>
+              <p className="text-xs text-amber-900">
+                Control de Almacén. No emite ni sustituye una guía de remisión tributaria;
+                cualquier documento de transporte exigible se gestiona fuera de este módulo.
               </p>
-              <button type="button" disabled={busy} className={buttonPrimary}
-                onClick={() => run("simulation")}>
+              <button type="button" disabled={busy || !dispatchChecked} className={buttonPrimary}
+                onClick={() => run("internal")}>
                 <FiTruck aria-hidden="true" /> Confirmar salida interna
               </button>
             </section>
           )}
-          {dispatch.status === "documented" && !dispatch.simulation_allowed && (
+          {dispatch.status === "documented" && canResolveIncidents && (
             <details className="rounded-xl border border-amber-200 bg-amber-50 p-4">
               <summary className="cursor-pointer text-sm font-bold text-amber-950">
-                Salida física real · registrar documentación de transporte
+                Registro complementario de documentos de transporte · Jefatura
               </summary>
               <div className="mt-3 space-y-3">
               <p className="text-xs leading-5 text-amber-900">
