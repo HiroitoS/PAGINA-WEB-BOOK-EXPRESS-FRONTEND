@@ -384,7 +384,7 @@ export default function DistributionDispatchPanel({
           {dispatch.status === "in_transit" && (
             <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
               <h5 className="text-sm font-bold text-gray-950">
-                "Recepción en el destino"
+                Recepción en el destino
               </h5>
               <p className="text-xs leading-5 text-gray-700">
                 Los libros están en tránsito; todavía no se suman al destino.
