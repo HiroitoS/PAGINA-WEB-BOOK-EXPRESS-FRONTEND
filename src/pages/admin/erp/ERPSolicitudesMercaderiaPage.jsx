@@ -27,6 +27,18 @@ const emptyForm = {
   operation_name: "", needed_on: "", notes: "",
 };
 
+function destinoPermitido(location, colegioId) {
+  if (location.kind === "fair" && !location.fair_event_id) return false;
+  if (["fair", "consignment"].includes(location.kind) && colegioId) {
+    const asignados = location.assigned_school_ids ?? [];
+    if (asignados.length > 0
+      && !asignados.some((id) => String(id) === String(colegioId))) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function readableDate(value) {
   if (!value) return "Sin fecha";
   const date = new Date(value);
@@ -337,7 +349,10 @@ export default function ERPSolicitudesMercaderiaPage() {
                 <label className="text-sm font-semibold text-gray-800">Destino
                   <select required disabled={loadingOptions} value={form.destination_id} onChange={(e) => changeForm("destination_id", e.target.value)} className={inputClass}>
                     <option value="">Selecciona el destino</option>
-                    {locations.filter((loc) => String(loc.id) !== form.source_id).map((loc) => <option key={loc.id} value={loc.id}>{loc.name}</option>)}
+                    {locations.filter((loc) => String(loc.id) !== form.source_id
+                      && destinoPermitido(loc, form.school_id)).map((loc) => (
+                      <option key={loc.id} value={loc.id}>{loc.name}</option>
+                    ))}
                   </select>
                 </label>
                 <div className="min-w-0 sm:col-span-2">
@@ -366,7 +381,17 @@ export default function ERPSolicitudesMercaderiaPage() {
                         <button key={school.id} type="button"
                           className="block min-h-10 w-full rounded-lg px-2 text-left text-sm text-gray-800 hover:bg-red-50"
                           onClick={() => {
-                            setForm((current) => ({ ...current, school_id: String(school.id) }));
+                            setForm((current) => {
+                              const selectedDestination = locations.find((location) =>
+                                String(location.id) === current.destination_id);
+                              return {
+                                ...current,
+                                school_id: String(school.id),
+                                destination_id: selectedDestination
+                                  && destinoPermitido(selectedDestination, school.id)
+                                  ? current.destination_id : "",
+                              };
+                            });
                             setSchoolSearch(school.name);
                             setSchoolMatches([]);
                           }}>
