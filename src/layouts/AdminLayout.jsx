@@ -222,6 +222,12 @@ const NAV_SECTIONS = [
             permissions: ["warehouse.view_warehouse_locations"],
           },
           {
+            label: "Solicitudes de mercadería",
+            to: "/admin/erp/almacen/solicitudes",
+            icon: <FaClipboardList />,
+            permissions: ["warehouse.view_internal_stock_requests"],
+          },
+          {
             label: "Movimientos",
             to: "/admin/erp/almacen/traslados",
             icon: <FaMapMarkerAlt />,
