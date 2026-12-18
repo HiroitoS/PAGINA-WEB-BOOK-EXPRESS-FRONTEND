@@ -21,8 +21,10 @@ import {
   acceptCRMOpportunityQuotation,
   approveCRMOpportunityQuotationDiscount,
   createCRMOpportunityQuotationFromProjection,
+  getCRMOpportunity,
   getCRMOpportunityProjection,
   getCRMOpportunityQuotations,
+  getCRMSchoolContacts,
   previewCRMOpportunityQuotationFinancials,
   reopenCRMOpportunityQuotationNegotiation,
   sendCRMOpportunityQuotation,
@@ -535,6 +537,8 @@ export default function CRMOpportunityQuotationSection({
   onGoToAdoption,
   onGoToProjection,
   hasCurrentAdoption = false,
+  revisionOpen = false,
+  revisionStartedAt = null,
 }) {
   const { hasPermission, hasRole } = useAuth();
   const canApproveDiscount =
@@ -543,6 +547,9 @@ export default function CRMOpportunityQuotationSection({
 
   const [quotations, setQuotations] = useState([]);
   const [projection, setProjection] = useState(null);
+  const [schoolContacts, setSchoolContacts] = useState([]);
+  const [primaryContactId, setPrimaryContactId] = useState("");
+  const [draftContactId, setDraftContactId] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [errorMessage, setErrorMessage] = useState("");
@@ -550,6 +557,8 @@ export default function CRMOpportunityQuotationSection({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingQuotationId, setEditingQuotationId] = useState(null);
   const [draftItems, setDraftItems] = useState([]);
+  const [includedDraftLevels, setIncludedDraftLevels] = useState([]);
+  const [visibleDraftLevel, setVisibleDraftLevel] = useState("");
   const [draftNotes, setDraftNotes] = useState("");
   const [draftSaleMode, setDraftSaleMode] = useState("");
   const [draftServiceDate, setDraftServiceDate] = useState("");
@@ -577,7 +586,14 @@ export default function CRMOpportunityQuotationSection({
       setLoading(true);
 
       try {
-        const quotationsData = await getCRMOpportunityQuotations(opportunityId);
+        const [quotationsData, opportunityData] = await Promise.all([
+          getCRMOpportunityQuotations(opportunityId),
+          getCRMOpportunity(opportunityId),
+        ]);
+        let contactsData = [];
+        if (opportunityData.school?.id) {
+          contactsData = await getCRMSchoolContacts(opportunityData.school.id);
+        }
 
         let projectionData = null;
 
@@ -595,6 +611,8 @@ export default function CRMOpportunityQuotationSection({
 
         setQuotations(normalizeList(quotationsData));
         setProjection(projectionData);
+        setSchoolContacts(normalizeList(contactsData).filter((contact) => contact.is_active));
+        setPrimaryContactId(String(opportunityData.primary_contact?.id || ""));
         setErrorMessage("");
       } catch (error) {
         if (!ignore) {
@@ -743,9 +761,14 @@ export default function CRMOpportunityQuotationSection({
     [quotations],
   );
 
+  const includedDraftItems = useMemo(
+    () => draftItems.filter((item) => includedDraftLevels.includes(item.level_name)),
+    [draftItems, includedDraftLevels],
+  );
+
   const draftTotals = useMemo(
     () =>
-      draftItems.reduce(
+      includedDraftItems.reduce(
         (totals, item) => {
           const quantity = Number(item.quantity || 0);
           const pvp = Number(item.pvp || 0);
@@ -769,7 +792,7 @@ export default function CRMOpportunityQuotationSection({
           requiresApproval: false,
         },
       ),
-    [draftItems],
+    [includedDraftItems],
   );
 
   function refreshWorkspace() {
@@ -898,7 +921,16 @@ export default function CRMOpportunityQuotationSection({
     });
 
     setEditingQuotationId(quotation?.id || null);
+    const existingRecipient = schoolContacts.find(
+      (contact) => contact.full_name === quotation?.primary_contact_name_snapshot,
+    );
+    setDraftContactId(String(existingRecipient?.id || primaryContactId || ""));
     setDraftItems(nextItems);
+    const includedLevels = quotation
+      ? Array.from(new Set(quotationItems.map((item) => item.level_name_snapshot || "Sin nivel")))
+      : [nextItems[0]?.level_name].filter(Boolean);
+    setIncludedDraftLevels(includedLevels);
+    setVisibleDraftLevel(includedLevels[0] || "");
     setDraftNotes(quotation?.notes || "");
     setDraftSaleMode(quotation?.sale_mode || "");
     setDraftServiceDate(quotation?.service_date || "");
@@ -932,6 +964,9 @@ export default function CRMOpportunityQuotationSection({
 
     setDrawerOpen(false);
     setEditingQuotationId(null);
+    setVisibleDraftLevel("");
+    setIncludedDraftLevels([]);
+    setDraftContactId("");
     setDraftSaleMode("");
     setDraftServiceDate("");
     setDraftServiceEndDate("");
@@ -942,10 +977,10 @@ export default function CRMOpportunityQuotationSection({
     setFinancialPreviewLoading(false);
   }
 
-  function updateDraftItem(index, field, value) {
+  function updateDraftItem(projectionItemId, field, value) {
     setDraftItems((current) =>
-      current.map((item, itemIndex) =>
-        itemIndex === index
+      current.map((item) =>
+        String(item.projection_item) === String(projectionItemId)
           ? {
               ...item,
               [field]: value,
@@ -963,7 +998,7 @@ export default function CRMOpportunityQuotationSection({
     setDraftItems((current) =>
       current.map((item) => {
         const matchesProvider =
-          item.provider_name === providerName;
+          !providerName || item.provider_name === providerName;
         const matchesLevel =
           !levelName || item.level_name === levelName;
 
@@ -980,7 +1015,11 @@ export default function CRMOpportunityQuotationSection({
   }
 
   async function handleSaveQuotation() {
-    const invalidItem = draftItems.find((item) => {
+    if (!includedDraftItems.length) {
+      setErrorMessage("Selecciona al menos un nivel con libros para cotizar.");
+      return;
+    }
+    const invalidItem = includedDraftItems.find((item) => {
       const discount = Number(item.school_discount_percent);
       const parentPrice = Number(item.parent_price);
       const readingMonth =
@@ -1016,19 +1055,22 @@ export default function CRMOpportunityQuotationSection({
         || (
           canViewFinancials
           && (
-            supplierDiscount === null
-            || !Number.isFinite(supplierDiscount)
+            supplierDiscount !== null
+            && (!Number.isFinite(supplierDiscount)
             || supplierDiscount < 0
-            || supplierDiscount > 100
+            || supplierDiscount > 100)
           )
         )
       );
     });
 
     if (invalidItem) {
-      setErrorMessage(
-        "Revisa descuento I.E., descuento editorial e incentivo. En Plan lector, cada producto debe tener mes de lectura.",
-      );
+      const productLabel = invalidItem.product_name || invalidItem.product_name_snapshot || "el producto";
+      const missingReadingMonth = invalidItem.commercial_line === "reading_plan"
+        && invalidItem.reading_month === "";
+      setErrorMessage(missingReadingMonth
+        ? `Selecciona el mes de lectura para ${productLabel}.`
+        : `Revisa los precios, descuentos o incentivos de ${productLabel}; deben ser valores válidos.`);
       return;
     }
 
@@ -1063,7 +1105,9 @@ export default function CRMOpportunityQuotationSection({
 
     try {
       const payload = {
-        items: draftItems.map((item) => {
+        ...(draftContactId ? { contact: Number(draftContactId) } : {}),
+        selected_projection_item_ids: includedDraftItems.map((item) => item.projection_item),
+        items: includedDraftItems.map((item) => {
           const quotationItem = {
             projection_item: item.projection_item,
             school_discount_percent: item.school_discount_percent,
@@ -1277,7 +1321,16 @@ export default function CRMOpportunityQuotationSection({
             </p>
           </div>
 
-          {!editableDraft && !acceptedQuotation ? (
+          {!editableDraft && (
+            !acceptedQuotation
+            || (
+              revisionOpen
+              && revisionStartedAt
+              && projection?.created_at
+              && new Date(projection.created_at).getTime()
+                >= new Date(revisionStartedAt).getTime()
+            )
+          ) ? (
             <button
               type="button"
               onClick={() => openQuotationDrawer()}
@@ -2331,6 +2384,46 @@ export default function CRMOpportunityQuotationSection({
                 ) : null}
               </div>
 
+              <div className="mb-4 rounded-2xl border border-gray-200 bg-white p-4">
+                <label htmlFor="quotation-recipient-contact" className="text-sm font-black text-gray-900">
+                  Contacto destinatario de la cotización
+                </label>
+                <p className="mt-1 text-xs leading-5 text-gray-500">
+                  Selecciona a la persona con quien se negoció. Debe ser un contacto activo del colegio; la adopción permitirá elegir quién firma.
+                </p>
+                <select
+                  id="quotation-recipient-contact"
+                  value={draftContactId}
+                  onChange={(event) => setDraftContactId(event.target.value)}
+                  className="mt-3 w-full rounded-xl border border-gray-300 bg-white px-3 py-3 text-sm font-semibold text-gray-900 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-100"
+                >
+                  <option value="">Usar contacto principal de la oportunidad</option>
+                  {schoolContacts.map((contact) => (
+                    <option key={contact.id} value={contact.id}>
+                      {contact.full_name}{contact.position ? ` · ${contact.position}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <section className="mb-4 rounded-2xl border border-red-200 bg-red-50 p-4">
+                <h4 className="text-sm font-black text-gray-950">¿Qué niveles incluir en esta cotización?</h4>
+                <p className="mt-1 text-xs leading-5 text-gray-600">La proyección general no se modifica. Solo los niveles marcados formarán parte del documento y de la futura adopción.</p>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  {Array.from(new Set(draftItems.map((item) => item.level_name))).map((level) => (
+                    <label key={level} className="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-bold text-gray-800">
+                      <input type="checkbox" checked={includedDraftLevels.includes(level)}
+                        onChange={(event) => setIncludedDraftLevels((current) => event.target.checked
+                          ? [...current, level]
+                          : current.filter((item) => item !== level))}
+                        className="size-4 accent-red-700" />
+                      {level} ({draftItems.filter((item) => item.level_name === level).length})
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-2 text-xs font-semibold text-gray-700">Productos incluidos: {includedDraftItems.length}. Los niveles sin marcar no se agregarán a esta cotización.</p>
+              </section>
+
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="rounded-2xl bg-gray-50 p-4 ring-1 ring-gray-200">
                   <p className="text-xs font-bold uppercase tracking-wide text-gray-500">
@@ -2387,14 +2480,53 @@ export default function CRMOpportunityQuotationSection({
 
               {canViewFinancials && draftItems.length > 1 ? (
                 <QuotationBulkSupplierDiscountPanel
-                  items={draftItems}
+                  items={includedDraftItems}
                   onApply={applyBulkSupplierDiscount}
                   disabled={saving}
                 />
               ) : null}
 
+              <section className="mt-5 rounded-2xl border border-gray-200 bg-gray-50 p-3 sm:p-4">
+                <h3 className="text-sm font-black text-gray-950">Ver libros por nivel educativo</h3>
+                <p className="mt-1 text-xs leading-5 text-gray-600">
+                  Puedes revisar solo Inicial, solo Primaria o todos los niveles.
+                  Este filtro solo cambia la vista; el alcance real se elige arriba.
+                  Para cambiar los grados de la propuesta, edita la Proyección.
+                </p>
+                <div role="group" aria-label="Filtrar productos por nivel"
+                  className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" onClick={() => setVisibleDraftLevel("")}
+                    aria-pressed={!visibleDraftLevel}
+                    className={`min-h-10 rounded-lg px-3 text-xs font-bold ${
+                      !visibleDraftLevel ? "bg-gray-950 text-white" : "border border-gray-300 bg-white text-gray-700"
+                    }`}>
+                    Todos ({includedDraftItems.length})
+                  </button>
+                  {Array.from(new Set(draftItems.map((item) => item.level_name)))
+                    .filter(Boolean)
+                    .map((level) => (
+                      <button key={level} type="button"
+                        aria-pressed={visibleDraftLevel === level}
+                        onClick={() => setVisibleDraftLevel(level)}
+                        className={`min-h-10 rounded-lg px-3 text-xs font-bold ${
+                          visibleDraftLevel === level
+                            ? "bg-red-700 text-white" : "border border-gray-300 bg-white text-gray-700"
+                        }`}>
+                        {level} ({draftItems.filter((item) => item.level_name === level).length})
+                      </button>
+                    ))}
+                </div>
+                <p role="status" className="mt-2 text-xs font-semibold text-gray-600">
+                  Mostrando {includedDraftItems.filter((item) =>
+                    !visibleDraftLevel || item.level_name === visibleDraftLevel,
+                  ).length} de {includedDraftItems.length} producto(s) incluidos.
+                  Los descuentos y cambios se conservarán al cambiar de nivel.
+                </p>
+              </section>
+
               <div className="mt-5 space-y-3">
-                {draftItems.map((item, index) => {
+                {includedDraftItems.map((item) => {
+                  if (visibleDraftLevel && item.level_name !== visibleDraftLevel) return null;
                   const priceYear = Number(item.price_year_snapshot);
                   const campaignYear = Number(projection?.campaign_year_snapshot);
                   const referencePrice =
@@ -2487,8 +2619,8 @@ export default function CRMOpportunityQuotationSection({
                             value={item.school_discount_percent}
                             onChange={(event) =>
                               updateDraftItem(
-                                index,
-                                "school_discount_percent",
+                                    item.projection_item,
+"school_discount_percent",
                                 event.target.value,
                               )
                             }
@@ -2496,12 +2628,42 @@ export default function CRMOpportunityQuotationSection({
                           />
                         </label>
 
-                        <div className="text-xs font-bold text-gray-600">
-                          P.IE
-                          <div className="mt-1.5 rounded-xl border border-gray-200 bg-gray-100 px-3 py-2.5 text-sm font-black text-gray-950">
-                            {formatCurrency(schoolPrice)}
-                          </div>
-                        </div>
+                        <label className="text-xs font-bold text-gray-600">
+                          Precio al colegio (P.IE) S/
+                          <input
+                            type="number"
+                            min="0"
+                            max={pvp}
+                            step="0.01"
+                            disabled={pvp <= 0}
+                            value={Number(schoolPrice.toFixed(2))}
+                            onChange={(event) => {
+                              const offeredPrice = Number(event.target.value);
+                              if (
+                                event.target.value === ""
+                                || !Number.isFinite(offeredPrice)
+                                || offeredPrice < 0
+                                || offeredPrice > pvp
+                                || pvp <= 0
+                              ) {
+                                return;
+                              }
+                              const calculatedDiscount = Math.round(
+                                (1 - offeredPrice / pvp) * 10000,
+                              ) / 100;
+                              updateDraftItem(
+                                    item.projection_item,
+"school_discount_percent",
+                                String(calculatedDiscount),
+                              );
+                            }}
+                            aria-label={`Precio al colegio en soles para ${item.product_name}`}
+                            className="mt-1.5 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-bold text-gray-950 outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100 disabled:bg-gray-100"
+                          />
+                          <span className="mt-1 block text-xs font-medium leading-4 text-gray-500">
+                            Cambia el monto y se calculará el descuento I.E. automáticamente.
+                          </span>
+                        </label>
                       </div>
 
                       {item.commercial_line === "reading_plan" ? (
@@ -2512,8 +2674,8 @@ export default function CRMOpportunityQuotationSection({
                               value={item.reading_month}
                               onChange={(event) =>
                                 updateDraftItem(
-                                  index,
-                                  "reading_month",
+                                    item.projection_item,
+"reading_month",
                                   event.target.value,
                                 )
                               }
@@ -2565,8 +2727,8 @@ export default function CRMOpportunityQuotationSection({
                                 value={item.supplier_discount_percent}
                                 onChange={(event) =>
                                   updateDraftItem(
-                                    index,
-                                    "supplier_discount_percent",
+                                    item.projection_item,
+"supplier_discount_percent",
                                     event.target.value,
                                   )
                                 }
@@ -2597,8 +2759,8 @@ export default function CRMOpportunityQuotationSection({
                                 value={item.commission_mode}
                                 onChange={(event) =>
                                   updateDraftItem(
-                                    index,
-                                    "commission_mode",
+                                    item.projection_item,
+"commission_mode",
                                     event.target.value,
                                   )
                                 }
@@ -2618,8 +2780,8 @@ export default function CRMOpportunityQuotationSection({
                                 value={item.commission_amount}
                                 onChange={(event) =>
                                   updateDraftItem(
-                                    index,
-                                    "commission_amount",
+                                    item.projection_item,
+"commission_amount",
                                     event.target.value,
                                   )
                                 }

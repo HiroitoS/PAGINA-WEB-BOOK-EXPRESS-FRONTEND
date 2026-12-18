@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../../../hooks/useAuth";
 import ConfirmActionDialog from "../../../components/admin/ConfirmActionDialog";
+import SupplierInvoicePanel from "../../../components/admin/SupplierInvoicePanel";
 import { userHasPermission } from "../../../utils/adminAccess";
 import {
   aprobarPedido, descargarOrdenCompraPdf, generarPedidosDesdeAdopcion, guardarCantidadesPedido,
@@ -74,6 +75,8 @@ export default function ERPPedidosPage() {
   const puedeEditar = userHasPermission(user, ["purchasing.manage_purchasing"]);
   const puedeAprobar = userHasPermission(user, ["purchasing.approve_purchasing"]);
   const puedeEnviar = userHasPermission(user, ["purchasing.record_purchase_dispatch"]);
+  const puedeVerFacturas = userHasPermission(user, ["purchasing.view_supplier_invoices"]);
+  const puedeRegistrarFacturas = userHasPermission(user, ["purchasing.manage_supplier_invoices"]);
   const [pedidos, setPedidos] = useState([]);
   const [filtros, setFiltros] = useState({ status: "", provider: "", school: "", campaign: "" });
   const [pestana, setPestana] = useState("adopciones");
@@ -238,6 +241,21 @@ export default function ERPPedidosPage() {
   const cambiosInvalidos = cambiosPendientes.some(({ quantity }) =>
     !Number.isSafeInteger(quantity) || quantity < 1
   );
+
+  const resumenPedido = (seleccionado?.items || []).reduce((total, item) => {
+    const value = seleccionado?.status === "draft"
+      ? (cantidades[item.id] ?? item.quantity_ordered)
+      : item.quantity_ordered;
+    const quantity = Number(value);
+    if (Number.isSafeInteger(quantity) && quantity > 0) {
+      total.units += quantity;
+      total.cost += quantity * Number(item.unit_supplier_cost || 0);
+    }
+    return total;
+  }, { units: 0, cost: 0 });
+  const costoEstimado = new Intl.NumberFormat("es-PE", {
+    style: "currency", currency: "PEN",
+  }).format(resumenPedido.cost);
 
   const opcionesEditoriales = [...new Set(
     pedidos.map((pedido) => pedido.provider_name_snapshot).filter(Boolean),
@@ -419,6 +437,13 @@ export default function ERPPedidosPage() {
                 <h2 className="text-xl font-black text-gray-950">{seleccionado.provider_name_snapshot}</h2>
                 <p className="text-sm text-gray-600">{seleccionado.school_name_snapshot || "Pedido independiente"} · {seleccionado.campaign_name_snapshot}</p>
               </div>
+              {(seleccionado.items || []).some((item) => !String(item.product_code_snapshot || "").trim()) && (
+                <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                  Hay productos sin código registrado. Antes de usar este pedido en una recepción real,
+                  completa sus códigos en el catálogo para poder identificar y contar correctamente los libros.
+                  El sistema no inventará códigos.
+                </p>
+              )}
               <div className="overflow-x-auto">
                 <table className="w-full min-w-96 text-left text-sm">
                   <thead className="border-b border-gray-200 text-gray-600"><tr><th className="py-2">Libro</th><th>Cantidad</th><th>Costo editorial</th></tr></thead>
@@ -443,6 +468,14 @@ export default function ERPPedidosPage() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="grid gap-2 rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm sm:grid-cols-3">
+                <div><span className="block text-xs text-gray-500">Productos distintos</span><strong>{seleccionado.items?.length ?? 0}</strong></div>
+                <div><span className="block text-xs text-gray-500">Total de unidades</span><strong>{resumenPedido.units}</strong></div>
+                <div><span className="block text-xs text-gray-500">Costo editorial estimado (interno)</span><strong>{costoEstimado}</strong></div>
+                {cambiosPendientes.length > 0 && (
+                  <p className="text-xs text-amber-800 sm:col-span-3">Los totales incluyen cambios todavía no guardados.</p>
+                )}
               </div>
               {seleccionado.status === "draft" && puedeEditar && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50 px-3 py-2">
@@ -479,6 +512,25 @@ export default function ERPPedidosPage() {
                   )}
                 </div>
               )}
+              {puedeVerFacturas &&
+                ["approved", "sent", "partially_received", "received", "closed_partial"].includes(seleccionado.status) && (
+                  <details className="rounded-xl border border-gray-200 bg-white p-3">
+                    <summary className="cursor-pointer text-sm font-bold text-gray-900">
+                      Facturas y costos de editorial · Administración
+                    </summary>
+                    <p className="mt-2 text-xs text-gray-600">
+                      Registro documental y conciliación de costos. No genera una nueva recepción
+                      ni modifica las existencias físicas de Almacén.
+                    </p>
+                    <div className="mt-3">
+                      <SupplierInvoicePanel
+                        key={seleccionado.id}
+                        pedido={seleccionado}
+                        puedeAdministrar={puedeRegistrarFacturas}
+                      />
+                    </div>
+                  </details>
+                )}
               {seleccionado.status === "draft" && (
                 <p className="text-xs text-gray-500">
                   La orden formal estará disponible cuando apruebes este pedido.
@@ -569,6 +621,8 @@ export default function ERPPedidosPage() {
             <p><strong>Editorial:</strong> {seleccionado.provider_name_snapshot}</p>
             <p><strong>Colegio:</strong> {seleccionado.school_name_snapshot || "Pedido independiente"}</p>
             <p><strong>Productos:</strong> {seleccionado.items?.length ?? 0}</p>
+            <p><strong>Unidades totales:</strong> {resumenPedido.units}</p>
+            <p><strong>Costo editorial estimado (interno):</strong> {costoEstimado}</p>
             {confirmacionOperacion === "envio" && (
               <p className="mt-2 whitespace-pre-wrap text-xs"><strong>Constancia:</strong> {evidencia.trim()}</p>
             )}
