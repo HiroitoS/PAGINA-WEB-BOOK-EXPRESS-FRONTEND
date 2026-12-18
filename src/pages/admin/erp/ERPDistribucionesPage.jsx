@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { FiArrowLeft, FiChevronDown, FiRefreshCw } from "react-icons/fi";
 import {
   actualizarDistribucion,
@@ -118,6 +118,7 @@ function messageFromError(error) {
 }
 
 export default function ERPDistribucionesPage() {
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const puedeGestionar = userHasPermission(user, ["warehouse.manage_distribution_operations"]);
   const puedeTrasladar = userHasPermission(user, ["warehouse.manage_stock_transfers"]);
@@ -150,7 +151,10 @@ export default function ERPDistribucionesPage() {
   const [originalPlan, setOriginalPlan] = useState(null);
   const [nonce, setNonce] = useState("");
   const [form, setForm] = useState(blank());
-  const [expandedId, setExpandedId] = useState(null);
+  const [expandedId, setExpandedId] = useState(() => {
+    const raw = searchParams.get("entrega");
+    return raw && /^\d+$/.test(raw) ? Number(raw) : null;
+  });
   const [cancelId, setCancelId] = useState(null);
   const [cancelReason, setCancelReason] = useState("");
   const [error, setError] = useState("");
@@ -1099,8 +1103,8 @@ export default function ERPDistribucionesPage() {
         {loading && <p role="status" className="rounded-lg bg-gray-50 p-3 text-sm text-gray-600">Consultando entregas…</p>}
         {!loading && lista.results.length === 0 && (
           <p className="rounded-xl border border-dashed border-gray-300 p-4 text-sm text-gray-600">
-            No hay entregas en esta etapa. Puedes consultar otra pestaña
-            o planificar una nueva entrega desde una adopción confirmada.
+            No hay entregas en esta etapa. Puedes planificar una entrega desde una
+            adopción confirmada o registrar una solicitud interna de mercadería.
           </p>
         )}
         <AnimatePresence initial={false}>
@@ -1125,8 +1129,9 @@ export default function ERPDistribucionesPage() {
                   {item.operation_name}
                 </h3>
                 <p className="mt-1 text-xs text-gray-500">
-                  Entrega #{item.id} · Cada tarjeta representa una entrega independiente,
-                  no el total del colegio.
+                  Entrega #{item.id} · {item.internal_request_id
+                    ? `Desde solicitud interna #${item.internal_request_id}`
+                    : "Desde adopción confirmada"} · Movimiento independiente.
                 </p>
                 {item.operation_name.toLowerCase().includes("saldo pendiente") && (
                   <p className="mt-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs leading-5 text-gray-800">
@@ -1136,7 +1141,7 @@ export default function ERPDistribucionesPage() {
                   </p>
                 )}
                 <p className="mt-1 text-xs leading-5 text-gray-700">
-                  <strong>Colegio:</strong> {item.school}
+                  <strong>{item.school_id ? "Colegio:" : "Atención:"}</strong> {item.school}
                   {item.campaign_year ? " · Campaña " + item.campaign_year : ""}
                 </p>
                 <p className="text-xs leading-5 text-gray-600">
@@ -1203,7 +1208,7 @@ export default function ERPDistribucionesPage() {
                       : "Ver detalle"}
                   <FiChevronDown aria-hidden="true" />
                 </button>
-                {puedeGestionar && item.status === "planned" && (
+                {puedeGestionar && !item.internal_request_id && item.status === "planned" && (
                   <button type="button" className={buttonClass} onClick={() => editExisting(item)}>
                     Editar planificación
                   </button>
@@ -1212,9 +1217,11 @@ export default function ERPDistribucionesPage() {
             </div>
             {expandedId === item.id && (
               <div className="mt-3 space-y-3 border-t border-gray-100 pt-3 text-xs">
-                <p className="font-bold text-gray-900">
-                  Modalidad acordada en CRM: {MODE_LABELS[item.original_mode] || "No indicada"}
-                </p>
+                {item.internal_request_id
+                  ? <p className="font-bold text-gray-900">Entrega desde solicitud interna de Almacén.</p>
+                  : <p className="font-bold text-gray-900">
+                      Modalidad acordada en CRM: {MODE_LABELS[item.original_mode] || "No indicada"}
+                    </p>}
                 <p className="text-gray-600">
                   Estas cantidades corresponden a esta entrega.
                   {item.status === "planned"
