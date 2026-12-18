@@ -25,8 +25,8 @@ const modeLabels = {
 };
 
 const statusLabels = {
-  documented: "Orden interna registrada · salida sin confirmar",
-  in_transit: "Salida confirmada · pendiente de recepción",
+  documented: "Guía interna generada · salida pendiente",
+  in_transit: "Mercadería en tránsito · recepción pendiente",
   received: "Recepción en destino confirmada",
 };
 
@@ -138,9 +138,9 @@ export default function printInternalDispatch(data) {
       <div class="doc-id"><small>N.º DE CONTROL INTERNO</small>
         <strong>${escapeHtml(data.document_number)}</strong></div>
     </header>
-    ${data.evidence_kind === "simulation" ? '<p class="status"><strong>PRUEBA DE DESARROLLO · NO ACREDITA TRASLADO FÍSICO NI SUNAT</strong></p>' : ""}
-    <h1>ORDEN INTERNA DE SALIDA Y ENTREGA</h1>
-    <p class="subtitle">Documento logístico interno · no es comprobante ni guía de remisión SUNAT</p>
+    ${data.evidence_kind === "simulation" ? '<p class="status"><strong>REGISTRO DE PRUEBA · NO ACREDITA TRANSPORTE REAL</strong></p>' : ""}
+    <h1>GUÍA INTERNA DE MOVIMIENTO</h1>
+    <p class="subtitle">Control de mercadería · ${escapeHtml(modeLabels[data.mode] ?? data.mode)} · documento interno no tributario</p>
     ${data.recipient_name ? `<div class="status"><strong>Recepción física confirmada:</strong>
       ${escapeHtml(data.recipient_name)} · ${escapeHtml(localDateTime(data.received_at))}
       <br>El responsable previsto puede ser distinto de quien recibió físicamente.</div>` : ""}
@@ -156,7 +156,7 @@ export default function printInternalDispatch(data) {
       ${field("Lugar de salida", data.source)}
       ${field("Lugar de destino", data.destination)}
     </dl>
-    <div class="section-title">Detalle de mercadería por guía / lote</div>
+    <div class="section-title">Detalle por producto y guía de ingreso / lote</div>
     <table>
       <colgroup>
         <col style="width:6%"><col style="width:58%">
@@ -175,7 +175,7 @@ export default function printInternalDispatch(data) {
     <div class="status"><strong>Estado:</strong>
       ${escapeHtml(statusLabels[data.status] ?? data.status)}
       ${data.external_guide_reference ? `<br><strong>GRE externa declarada:</strong> ${escapeHtml(data.external_guide_reference)}` : ""}
-      ${data.evidence_kind === "simulation" ? "<br><strong>Solo simulación en desarrollo · sin desplazamiento físico</strong>" : ""}
+      ${data.evidence_kind === "simulation" ? "<br><strong>Movimiento registrado únicamente en el entorno de pruebas</strong>" : ""}
       ${data.recipient_name ? `<br><strong>Responsable que recibió:</strong> ${escapeHtml(data.recipient_name)}` : ""}
     </div>
     ${data.dispatched_at ? `
@@ -202,7 +202,7 @@ export default function printInternalDispatch(data) {
       <div class="signature">Nombre, firma y fecha de quien entrega</div>
       <div class="signature">Nombre, firma y fecha de quien recibe</div>
     </div>
-    <p class="legal"><strong>Uso interno:</strong> esta orden no acredita emisión ni aceptación
+    <p class="legal"><strong>Uso interno:</strong> este documento no acredita emisión ni aceptación
       de una GRE, no representa una venta y no sustituye los documentos tributarios
       que sean exigibles. Las firmas manuscritas acreditan el control físico
       en papel, no constituyen una firma electrónica validada por el ERP.
