@@ -175,6 +175,9 @@ export default function printInternalDispatch(data) {
     <div class="status"><strong>Estado:</strong>
       ${escapeHtml(statusLabels[data.status] ?? data.status)}
       ${data.external_guide_reference ? `<br><strong>GRE externa declarada:</strong> ${escapeHtml(data.external_guide_reference)}` : ""}
+      ${data.evidence_kind === "internal_control"
+        ? "<br><strong>Control interno:</strong> documentación tributaria externa no acreditada por este registro."
+        : ""}
       ${data.evidence_kind === "simulation" ? "<br><strong>Movimiento registrado únicamente en el entorno de pruebas</strong>" : ""}
       ${data.recipient_name ? `<br><strong>Responsable que recibió:</strong> ${escapeHtml(data.recipient_name)}` : ""}
     </div>
