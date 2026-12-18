@@ -42,6 +42,21 @@ const LOCATION_KIND_LABEL = {
   other: "Otro depósito",
 };
 
+// El destino debe representar la custodia física de la modalidad.
+// Consignaciones y ferias no comparten una ubicación entre colegios distintos.
+function destinoDisponible(location, mode, schoolId, sourceId) {
+  if (!location || location.kind !== MODE_LOCATION_KIND[mode]
+      || String(location.id) === String(sourceId)) return false;
+  if (mode === "fair" && !location.fair_event_id) return false;
+  if ((mode === "fair" || mode === "consignment") && schoolId) {
+    const colegios = location.assigned_school_ids ?? [];
+    if (colegios.length > 0 && !colegios.some((id) => String(id) === String(schoolId))) {
+      return false;
+    }
+  }
+  return true;
+}
+
 const EDITABLE_FIELDS = [
   "mode", "source_id", "destination_id", "operation_name",
   "responsible_name", "scheduled_on", "scheduled_until", "notes",
@@ -312,10 +327,8 @@ export default function ERPDistribucionesPage() {
       // Nunca presuponer que los libros están en Principal: revisar Inventario.
       const origin = prev.source_id;
       const mode = MODE_LABELS[found.sale_mode] ? found.sale_mode : prev.mode;
-      const suggested = opciones.locations.filter(
-        (location) => location.kind === MODE_LOCATION_KIND[mode]
-          && (mode !== "fair" || Boolean(location.fair_event_id))
-          && String(location.id) !== origin,
+      const suggested = opciones.locations.filter((location) =>
+        destinoDisponible(location, mode, found.school_id, origin),
       );
       return {
         ...prev, adoption_id: value,
@@ -328,10 +341,8 @@ export default function ERPDistribucionesPage() {
 
   function chooseMode(mode) {
     setForm((prev) => {
-      const suggested = opciones.locations.filter(
-        (location) => location.kind === MODE_LOCATION_KIND[mode]
-          && (mode !== "fair" || Boolean(location.fair_event_id))
-          && String(location.id) !== prev.source_id,
+      const suggested = opciones.locations.filter((location) =>
+        destinoDisponible(location, mode, selectedAdoption?.school_id, prev.source_id),
       );
       return {
         ...prev, mode,
@@ -516,17 +527,16 @@ export default function ERPDistribucionesPage() {
     destination && form.mode && MODE_LOCATION_KIND[form.mode]
     && destination.kind !== MODE_LOCATION_KIND[form.mode],
   );
-  const matchingLocations = opciones.locations.filter(
-    (place) => place.kind === MODE_LOCATION_KIND[form.mode]
-      && (form.mode !== "fair" || Boolean(place.fair_event_id))
-      && String(place.id) !== form.source_id,
+  const matchingLocations = opciones.locations.filter((place) =>
+    destinoDisponible(place, form.mode, seleccionada?.school_id, form.source_id),
   );
   const legacyFairDestination = form.mode === "fair" && destination?.kind === "fair"
     && !destination.fair_event_id;
-  const otherLocations = opciones.locations.filter(
-    (place) => String(place.id) !== form.source_id
-      && !matchingLocations.some((match) => match.id === place.id),
-  );
+  // Conservar la opción antigua únicamente al editar un plan legado,
+  // evitando ofrecer destinos incompatibles en operaciones nuevas.
+  const otherLocations = editingId && destination
+    && !matchingLocations.some((match) => match.id === destination.id)
+    ? [destination] : [];
   const totalPlanned = allocation
     ? allocation.items.reduce((sum, line) => sum + Number(quantities[line.product_id] || 0), 0)
     : 0;
@@ -851,26 +861,40 @@ export default function ERPDistribucionesPage() {
                         ))}
                       </optgroup>
                     )}
-                    <optgroup label="Otros lugares">
-                      {otherLocations.map((location) => (
-                        <option key={location.id} value={location.id}>
-                          {location.name} · {LOCATION_KIND_LABEL[location.kind] || "Depósito"}
-                        </option>
-                      ))}
-                    </optgroup>
+                    {otherLocations.length > 0 && (
+                      <optgroup label="Ubicación de planificación anterior">
+                        {otherLocations.map((location) => (
+                          <option key={location.id} value={location.id}>
+                            {location.name} · Revisar destino anterior
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                   <span className="mt-1 block font-normal leading-5 text-gray-600">
-                    Lugar donde quedarán los libros para la atención o custodia.
+                    {form.mode === "fair"
+                      ? "Una ubicación por feria escolar, colegio y fecha."
+                      : form.mode === "consignment"
+                        ? "Ubicación de consignación exclusiva del colegio."
+                        : form.mode === "point_of_sale"
+                          ? "Depósito de la tienda; no necesitas uno por colegio."
+                          : "Selecciona primero la modalidad de distribución."}
                   </span>
                 </label>
               </div>
-              {form.mode === "fair" && matchingLocations.length === 0 && (
+              {(form.mode === "fair" || form.mode === "consignment"
+                || form.mode === "point_of_sale") && matchingLocations.length === 0 && (
                 <p className="rounded-lg border border-gray-300 bg-gray-50 p-3 text-xs leading-5 text-gray-700">
-                  Para una nueva feria registra primero el evento y su dirección real en
+                  No existe un destino disponible para esta modalidad y colegio.
                   {" "}<Link to="/admin/erp/almacen/ubicaciones"
                     className="font-bold text-red-700 underline underline-offset-2">
-                    Ferias y subalmacenes
-                  </Link>. Así cada evento tendrá mercadería separada.
+                    Revisar ubicaciones
+                  </Link>.
+                  {form.mode === "fair"
+                    ? " Registra la feria específica."
+                    : form.mode === "consignment"
+                      ? " Crea un depósito de consignación propio para el colegio."
+                      : " Registra el punto de venta."}
                 </p>
               )}
               {legacyFairDestination && (
