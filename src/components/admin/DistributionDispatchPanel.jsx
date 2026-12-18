@@ -32,7 +32,7 @@ function readError(err) {
 
 const stages = [
   { id: "prepared", title: "Preparada", icon: FiClipboard },
-  { id: "documented", title: "Orden interna", icon: FiFileText },
+  { id: "documented", title: "Guía interna", icon: FiFileText },
   { id: "in_transit", title: "En tránsito", icon: FiTruck },
   { id: "received", title: "Recibida", icon: FiCheckCircle },
 ];
@@ -95,7 +95,7 @@ export default function DistributionDispatchPanel({
       if (action === "document") {
         next = await crearDocumentoInterno(operation.id, documentKey);
         setDocumentKey(crypto.randomUUID());
-        setNotice("Orden interna generada. Todavía no se ha despachado mercadería.");
+        setNotice("Guía interna generada. Todavía no se ha movido mercadería.");
       } else if (action === "dispatch" || action === "simulation") {
         next = await confirmarSalidaInterna(operation.id, {
           ...(action === "simulation" ? {
@@ -111,7 +111,7 @@ export default function DistributionDispatchPanel({
           }),
         });
         setNotice(action === "simulation"
-          ? "Salida de prueba registrada en la base de desarrollo. Los libros están en tránsito."
+          ? "Salida interna registrada en el entorno de pruebas. Los libros están en tránsito."
           : "Salida registrada. Los libros están en tránsito, sin ingresar al destino.");
       } else if (action === "report_incident") {
         next = await registrarDiferenciaLlegada(operation.id, {
@@ -204,13 +204,13 @@ export default function DistributionDispatchPanel({
       {!loading && dispatch && !dispatch.exists && !needsSpecificFair && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
           <p className="max-w-xl text-sm leading-6 text-gray-700">
-            La preparación está verificada. Genera una orden interna numerada con los
-            productos y sus guías reales, sin descontar ni trasladar libros.
+            La preparación está verificada. Genera la guía interna de movimiento con los productos, sus lotes y el destino,
+            sin mover aún las existencias.
           </p>
           {canManage && (
             <button type="button" className={buttonPrimary} disabled={busy || !dispatch.can_create}
               onClick={() => run("document")}>
-              <FiFileText aria-hidden="true" /> Crear orden interna
+              <FiFileText aria-hidden="true" /> Generar guía interna
             </button>
           )}
         </div>
@@ -232,7 +232,7 @@ export default function DistributionDispatchPanel({
                 setError("El navegador bloqueó la ventana de impresión. Permite ventanas emergentes para imprimir.");
               }
             }} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-950 hover:border-red-600">
-              <FiPrinter aria-hidden="true" /> Ver / imprimir documento interno
+              <FiPrinter aria-hidden="true" /> Ver / imprimir guía interna
             </button>
           </div>
 
@@ -278,20 +278,23 @@ export default function DistributionDispatchPanel({
           )}
 
           {dispatch.status === "documented" && dispatch.simulation_allowed && canManage && canMoveStock && (
-            <section className="space-y-2 rounded-xl border border-blue-200 bg-blue-50 p-4">
-              <h5 className="text-sm font-bold text-blue-950">Prueba de despacho · solo desarrollo</h5>
-              <p className="text-xs leading-5 text-blue-900">
-                Para comprobar los movimientos del ERP sin transporte real. Este botón no genera
-                una GRE, no declara una exoneración legal y no debe usarse para mercadería
-                que realmente salga del local. Modifica únicamente el inventario de desarrollo.
+            <section className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-4">
+              <h5 className="text-sm font-bold text-gray-950">Registrar salida del almacén</h5>
+              <p className="text-xs leading-5 text-gray-700">
+                La guía interna ya identifica los libros, el colegio y el destino.
+                Confirma el movimiento para pasarlos a «En tránsito».
+              </p>
+              <p className="text-xs font-semibold text-amber-800">
+                Entorno de pruebas: esta operación solo actualiza los saldos de desarrollo.
+                La guía interna no sustituye documentos exigibles para transporte real.
               </p>
               <button type="button" disabled={busy} className={buttonPrimary}
                 onClick={() => run("simulation")}>
-                <FiTruck aria-hidden="true" /> Simular salida al destino
+                <FiTruck aria-hidden="true" /> Confirmar salida interna
               </button>
             </section>
           )}
-          {dispatch.status === "documented" && (
+          {dispatch.status === "documented" && !dispatch.simulation_allowed && (
             <details className="rounded-xl border border-amber-200 bg-amber-50 p-4">
               <summary className="cursor-pointer text-sm font-bold text-amber-950">
                 Salida física real · registrar documentación de transporte
@@ -384,12 +387,11 @@ export default function DistributionDispatchPanel({
           {dispatch.status === "in_transit" && (
             <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3">
               <h5 className="text-sm font-bold text-gray-950">
-                {dispatch.evidence_kind === "simulation" ? "Recepción simulada en destino" : "Recepción en el destino"}
+                "Recepción en el destino"
               </h5>
               <p className="text-xs leading-5 text-gray-700">
-                {dispatch.evidence_kind === "simulation"
-                  ? "Prueba local: los libros figuran en tránsito en el ERP. Registra cantidades y un responsable de ensayo para comprobar la entrada al destino; no representa una entrega física real."
-                  : "Los libros están en tránsito; no están aún disponibles en destino. El responsable cuenta cada lote recibido."}
+                Los libros están en tránsito; todavía no se suman al destino.
+                Registra el conteo por lote y el responsable que recibe.
               </p>
               <div className="space-y-2">
                 {dispatch.lines.map((line) => (
@@ -441,7 +443,7 @@ export default function DistributionDispatchPanel({
                 <input type="checkbox" checked={arrivalChecked}
                   onChange={(event) => setArrivalChecked(event.target.checked)} className="mt-0.5" />
                 {dispatch.evidence_kind === "simulation"
-                  ? "Confirmo que los datos son de ensayo y deseo simular la recepción en el destino."
+                  ? "Confirmo el conteo de esta entrega en el entorno de pruebas."
                   : "Confirmo que la persona indicada recibió y contó físicamente los libros."}
               </label>
               {canManage && canMoveStock && (
@@ -450,8 +452,7 @@ export default function DistributionDispatchPanel({
                     || dispatch.open_incident || !receiverValid
                     || dispatch.lines.some((line) => Number(counts[line.id]) !== line.quantity)}
                   onClick={() => run("arrival")}>
-                  <FiCheckCircle aria-hidden="true" /> {dispatch.evidence_kind === "simulation"
-                    ? "Simular recepción en destino" : "Cerrar entrega y confirmar recepción"}
+                  <FiCheckCircle aria-hidden="true" /> Confirmar recepción en destino
                 </button>
               )}
             </div>
