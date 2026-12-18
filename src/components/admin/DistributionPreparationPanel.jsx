@@ -191,7 +191,7 @@ export default function DistributionPreparationPanel({ operation, canManage, onC
   const splitPending = (preparation?.items ?? []).reduce(
     (total, item) => total + item.shortage, 0,
   );
-  const canSplit = preparation?.status === "planned"
+  const canSplit = !operation.internal_request_id && preparation?.status === "planned"
     && splitAvailable > 0 && splitPending > 0;
   const canEditDraft = canManage && operation.status !== "cancelled";
 
