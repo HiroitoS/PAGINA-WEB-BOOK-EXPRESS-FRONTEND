@@ -20,7 +20,7 @@ function messageFromError(error) {
 }
 
 export default function DistributionCloseIncidentsPanel({
-  operationId, dispatch, canReport, onChanged,
+  operationId, dispatch, canReport, onChanged, initialExpanded = false,
 }) {
   const [lineId, setLineId] = useState("");
   const [quantity, setQuantity] = useState("");
@@ -32,7 +32,7 @@ export default function DistributionCloseIncidentsPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [expanded, setExpanded] = useState(() => (dispatch.close_incidents?.length ?? 0) > 0);
+  const [expanded, setExpanded] = useState(() => initialExpanded || (dispatch.close_incidents?.length ?? 0) > 0);
   const incidents = dispatch.close_incidents ?? [];
   const lines = dispatch.lines ?? [];
   const reportedByLine = incidents.reduce((totals, incident) => {
