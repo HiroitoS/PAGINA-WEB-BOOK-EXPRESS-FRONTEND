@@ -9,6 +9,7 @@ import ArrivalIncidentPanel, { ArrivalIncidentHistory } from "./ArrivalIncidentP
 import printInternalDispatch from "./printInternalDispatch";
 import PreparedFairDestinationCorrection from "./PreparedFairDestinationCorrection";
 import FairReturnPanel from "./FairReturnPanel";
+import FairToStorePanel from "./FairToStorePanel";
 import DistributionCloseIncidentsPanel from "./DistributionCloseIncidentsPanel";
 
 const buttonPrimary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-700 px-4 text-sm font-bold text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50";
@@ -238,11 +239,14 @@ export default function DistributionDispatchPanel({
                   Todavía no representa una liquidación comercial.
                 </p>
               </div>
-              <div className="grid gap-2 sm:grid-cols-4">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
                 {[
                   ["Entregados", dispatch.reconciliation.delivered],
-                  ["Devueltos", dispatch.reconciliation.returned],
-                  ["Sin retorno registrado", dispatch.reconciliation.not_returned],
+                  ["Retornados al origen", dispatch.reconciliation.returned],
+                  ...(dispatch.mode === "fair" ? [[
+                    "Trasladados a Tienda", dispatch.reconciliation.transferred_to_store ?? 0,
+                  ]] : []),
+                  ["Pendientes de conciliación", dispatch.reconciliation.not_returned],
                   ["Vendidos", "Por integrar"],
                 ].map(([title, amount]) => (
                   <div key={title} className="rounded-lg border border-gray-200 bg-gray-50 p-3">
@@ -252,8 +256,9 @@ export default function DistributionDispatchPanel({
                 ))}
               </div>
               <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
-                El saldo sin retorno no demuestra que esos libros fueron vendidos.
-                Falta integrar ventas comprobadas y diferencias justificadas.
+                El saldo pendiente no prueba ventas ni pérdidas. Los traslados
+                directos a Tienda vinculados a esta feria se muestran por separado.
+                Ventas y Administración conciliarán las cantidades restantes.
                 La operación no puede declararse conciliada ni cerrada automáticamente.
               </p>
             </section>
@@ -472,6 +477,20 @@ export default function DistributionDispatchPanel({
               Esta feria contiene entregas asociadas a colegios diferentes. No se permiten
               retornos ni regularizaciones automáticas hasta conciliar la custodia real con Jefatura.
             </p>
+          )}
+          {dispatch.status === "received" && operation.mode === "fair"
+            && !operation.destination_school_conflict && (
+            <FairToStorePanel
+              dispatch={dispatch}
+              operationId={operation.id}
+              canManage={canManage && canMoveStock}
+              onSaved={(next) => {
+                setDispatch(next);
+                setNotice("Traslado a Tienda confirmado. La feria y las existencias se actualizaron.");
+                setRevision((value) => value + 1);
+                onChanged?.(next.operation_status);
+              }}
+            />
           )}
           {dispatch.status === "received" && ["fair", "consignment", "point_of_sale"].includes(operation.mode)
             && !operation.destination_school_conflict && (
