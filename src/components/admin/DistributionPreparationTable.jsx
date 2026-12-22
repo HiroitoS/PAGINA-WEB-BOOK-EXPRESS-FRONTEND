@@ -33,9 +33,9 @@ function Difference({ value }) {
 function LotChoices({ item, quantities, onChange, selected }) {
   const lots = item.lots.filter((lot) => lot.free > 0);
   return (
-    <details className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2" open>
+    <details className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
       <summary className="cursor-pointer text-xs font-semibold text-gray-900">
-        {item.product} · Elegir guía y cantidades
+        {item.product} · Guías ({selected}/{item.planned})
       </summary>
       {lots.length ? (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
