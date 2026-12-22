@@ -84,6 +84,7 @@ export default function DistributionPreparationTable({
       return {
         key: "reservation-" + lot.id,
         product: lot.product,
+        productCode: lot.product_code,
         guide: lot.receipt_number,
         planned: lot.quantity,
         free: null,
@@ -98,6 +99,7 @@ export default function DistributionPreparationTable({
       return {
         key: "product-" + item.product_id,
         product: item.product,
+        productCode: item.product_code,
         guide: guides.length === 1 ? guides[0] : guides.length ? guides.length + " guías" : "Sin lote disponible",
         planned: item.planned,
         free: item.free_at_origin,
@@ -151,6 +153,10 @@ export default function DistributionPreparationTable({
               <tr key={row.key} className="align-middle">
                 <th scope="row" className="max-w-xs px-3 py-3 font-semibold leading-5 text-gray-950">
                   {row.product}
+                  <span className={"mt-1 block text-xs font-normal " +
+                    (row.productCode ? "text-gray-600" : "text-amber-700")}>
+                    {row.productCode ? "Código: " + row.productCode : "Código pendiente"}
+                  </span>
                   {row.shortage > 0 && (
                     <span className="mt-1 block text-xs font-bold text-red-700">Faltan {row.shortage}</span>
                   )}
@@ -187,6 +193,9 @@ export default function DistributionPreparationTable({
         {rows.map((row) => (
           <div key={row.key} className="rounded-xl border border-gray-200 bg-white p-3">
             <p className="text-sm font-semibold leading-5 text-gray-950">{row.product}</p>
+            <p className={"mt-1 text-xs " + (row.productCode ? "text-gray-600" : "text-amber-700")}>
+              {row.productCode ? "Código: " + row.productCode : "Código pendiente"}
+            </p>
             <p className="mt-1 text-xs text-gray-600">Guía / lote: {row.guide}</p>
             <div className="mt-2 grid grid-cols-3 gap-2 rounded-lg bg-gray-50 p-2 text-center">
               <div><p className="text-xs text-gray-600">Plan.</p><strong className="tabular-nums">{row.planned}</strong></div>
@@ -214,6 +223,28 @@ export default function DistributionPreparationTable({
         </div>
       </div>
 
+      {status === "planned" && !manualSelection && items.some(
+        (item) => item.lots.filter((lot) => lot.free > 0).length > 1,
+      ) && (
+        <details className="rounded-lg border border-gray-200 bg-white p-3">
+          <summary className="cursor-pointer text-xs font-bold text-gray-900">
+            Ver detalle de guías disponibles
+          </summary>
+          <div className="mt-2 space-y-2">
+            {items.filter((item) => item.lots.filter((lot) => lot.free > 0).length > 1)
+              .map((item) => (
+                <div key={item.product_id} className="rounded-lg bg-gray-50 p-3">
+                  <p className="text-xs font-semibold text-gray-950">{item.product}</p>
+                  <p className="mt-1 text-xs text-gray-700">
+                    {item.lots.filter((lot) => lot.free > 0).map(
+                      (lot) => "Guía " + lot.receipt_number + " (" + lot.free + " libres)",
+                    ).join(" · ")}
+                  </p>
+                </div>
+              ))}
+          </div>
+        </details>
+      )}
       {status === "planned" && manualSelection && canManage && (
         <div className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
           <h6 className="text-xs font-bold text-gray-950">Selección manual por guía</h6>
