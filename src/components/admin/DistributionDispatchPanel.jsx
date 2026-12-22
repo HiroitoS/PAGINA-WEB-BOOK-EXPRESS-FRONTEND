@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FiCheckCircle, FiClipboard, FiFileText, FiPrinter, FiTruck } from "react-icons/fi";
+import { FiAlertTriangle, FiArrowRight, FiCheckCircle, FiClipboard, FiFileText, FiPrinter, FiRotateCcw, FiTruck } from "react-icons/fi";
 import {
   consultarDocumentoInterno, crearDocumentoInterno,
   confirmarSalidaInterna, confirmarLlegadaInterna,
@@ -76,6 +76,7 @@ export default function DistributionDispatchPanel({
   const [arrivalChecked, setArrivalChecked] = useState(false);
   const [receiverName, setReceiverName] = useState("");
   const [counts, setCounts] = useState(blankCount);
+  const [receivedView, setReceivedView] = useState(null);
 
   useEffect(() => {
     let ignore = false;
@@ -144,6 +145,15 @@ export default function DistributionDispatchPanel({
   }
 
   const state = dispatch?.exists ? dispatch.status : "prepared";
+  const receivedAction = receivedView?.operationId === operation.id
+    ? receivedView.action : null;
+  function showReceivedAction(action) {
+    setReceivedView((current) => ({
+      operationId: operation.id,
+      action: current?.operationId === operation.id && current.action === action
+        ? null : action,
+    }));
+  }
   const needsSpecificFair = operation.mode === "fair"
     && operation.destination_kind === "fair"
     && operation.destination_fair_event_id === null;
@@ -262,15 +272,6 @@ export default function DistributionDispatchPanel({
                 La operación no puede declararse conciliada ni cerrada automáticamente.
               </p>
             </section>
-          )}
-
-          {dispatch.status === "received" && (
-            <DistributionCloseIncidentsPanel
-              operationId={operation.id}
-              dispatch={dispatch}
-              canReport={canManage && canMoveStock}
-              onChanged={() => setRevision((value) => value + 1)}
-            />
           )}
 
           {dispatch.status === "documented" && canManage && canMoveStock && (
@@ -478,35 +479,89 @@ export default function DistributionDispatchPanel({
               retornos ni regularizaciones automáticas hasta conciliar la custodia real con Jefatura.
             </p>
           )}
-          {dispatch.status === "received" && operation.mode === "fair"
-            && !operation.destination_school_conflict && (
-            <FairToStorePanel
-              dispatch={dispatch}
-              operationId={operation.id}
-              canManage={canManage && canMoveStock}
-              onSaved={(next) => {
-                setDispatch(next);
-                setNotice("Traslado a Tienda confirmado. La feria y las existencias se actualizaron.");
-                setRevision((value) => value + 1);
-                onChanged?.(next.operation_status);
-              }}
-            />
-          )}
-          {dispatch.status === "received" && ["fair", "consignment", "point_of_sale"].includes(operation.mode)
-            && !operation.destination_school_conflict && (
-            <FairReturnPanel
-              dispatch={dispatch}
-              operationId={operation.id}
-              mode={operation.mode}
-              canPrepare={canManage && canMoveStock}
-              canConfirm={canManage && canMoveStock && canResolveIncidents}
-              onSaved={(next) => {
-                setDispatch(next);
-                setNotice("Retorno físico registrado. Las existencias quedaron actualizadas con historial.");
-                setRevision((value) => value + 1);
-                onChanged?.(next.operation_status);
-              }}
-            />
+          {dispatch.status === "received" && (
+            <section className="space-y-3 rounded-xl border border-gray-200 bg-gray-50 p-3"
+              aria-label="Acciones después de la recepción">
+              <div>
+                <h5 className="text-sm font-bold text-gray-950">¿Qué necesitas registrar ahora?</h5>
+                <p className="mt-1 text-xs text-gray-600">
+                  Solo registra otro movimiento cuando los libros cambien de ubicación
+                  o se detecte una diferencia. Recibir mercadería no registra ventas.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {operation.mode === "fair" && !operation.destination_school_conflict && (
+                  <button type="button" aria-pressed={receivedAction === "store"}
+                    onClick={() => showReceivedAction("store")}
+                    className={receivedAction === "store"
+                      ? "inline-flex min-h-10 items-center gap-2 rounded-lg bg-gray-950 px-3 text-xs font-bold text-white"
+                      : "inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-950 hover:border-red-600"}>
+                    <FiArrowRight aria-hidden="true" />
+                    {canManage && canMoveStock ? "Trasladar a Tienda" : "Ver traslados a Tienda"}
+                  </button>
+                )}
+                {["fair", "consignment", "point_of_sale"].includes(operation.mode)
+                  && !operation.destination_school_conflict && (
+                  <button type="button" aria-pressed={receivedAction === "return"}
+                    onClick={() => showReceivedAction("return")}
+                    className={receivedAction === "return"
+                      ? "inline-flex min-h-10 items-center gap-2 rounded-lg bg-gray-950 px-3 text-xs font-bold text-white"
+                      : "inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-950 hover:border-red-600"}>
+                    <FiRotateCcw aria-hidden="true" />
+                    {canManage && canMoveStock ? "Registrar retorno" : "Ver retornos"}
+                  </button>
+                )}
+                <button type="button" aria-pressed={receivedAction === "incident"}
+                  onClick={() => showReceivedAction("incident")}
+                  className={receivedAction === "incident"
+                    ? "inline-flex min-h-10 items-center gap-2 rounded-lg bg-gray-950 px-3 text-xs font-bold text-white"
+                    : "inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-950 hover:border-red-600"}>
+                  <FiAlertTriangle aria-hidden="true" />
+                  {dispatch.close_incidents?.length ? "Ver diferencias registradas" : "Registrar diferencia"}
+                </button>
+              </div>
+              {receivedAction === "store" && operation.mode === "fair"
+                && !operation.destination_school_conflict && (
+                <FairToStorePanel
+                  initialExpanded
+                  dispatch={dispatch}
+                  operationId={operation.id}
+                  canManage={canManage && canMoveStock}
+                  onSaved={(next) => {
+                    setDispatch(next);
+                    setNotice("Traslado a Tienda confirmado. La feria y las existencias se actualizaron.");
+                    setRevision((value) => value + 1);
+                    onChanged?.(next.operation_status);
+                  }}
+                />
+              )}
+              {receivedAction === "return" && !operation.destination_school_conflict
+                && ["fair", "consignment", "point_of_sale"].includes(operation.mode) && (
+                <FairReturnPanel
+                  initialExpanded
+                  dispatch={dispatch}
+                  operationId={operation.id}
+                  mode={operation.mode}
+                  canPrepare={canManage && canMoveStock}
+                  canConfirm={canManage && canMoveStock && canResolveIncidents}
+                  onSaved={(next) => {
+                    setDispatch(next);
+                    setNotice("Retorno físico registrado. Las existencias quedaron actualizadas con historial.");
+                    setRevision((value) => value + 1);
+                    onChanged?.(next.operation_status);
+                  }}
+                />
+              )}
+              {receivedAction === "incident" && (
+                <DistributionCloseIncidentsPanel
+                  initialExpanded
+                  operationId={operation.id}
+                  dispatch={dispatch}
+                  canReport={canManage && canMoveStock}
+                  onChanged={() => setRevision((value) => value + 1)}
+                />
+              )}
+            </section>
           )}
           {dispatch.status === "received" && (
             <ArrivalIncidentHistory incidents={dispatch.arrival_incidents ?? []} />
