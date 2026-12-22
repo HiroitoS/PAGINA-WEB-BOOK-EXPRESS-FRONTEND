@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { FiAlertTriangle, FiFileText, FiMapPin, FiPackage, FiTruck } from "react-icons/fi";
+import DistributionPreparationTable from "./DistributionPreparationTable";
 import {
   confirmarPreparacionDistribucion,
   consultarBorradorTransporte,
@@ -181,9 +182,11 @@ export default function DistributionPreparationPanel({ operation, canManage, onC
 
   const lotSelection = buildLotSelection(preparation, lotQuantities);
   const active = preparation?.reservations?.filter((row) => row.status === "active") ?? [];
-  const counted = active.length > 0 && active.every(
-    (row) => counts[row.id] !== undefined && String(counts[row.id]).trim() !== "",
-  );
+  const counted = active.length > 0 && active.every((row) => {
+    const raw = counts[row.id];
+    if (raw === undefined || String(raw).trim() === "") return false;
+    return Number.isSafeInteger(Number(raw)) && Number(raw) === row.quantity;
+  });
   const shortageItems = preparation?.items?.filter((item) => item.shortage > 0) ?? [];
   const splitAvailable = (preparation?.items ?? []).reduce(
     (total, item) => total + Math.min(item.planned, item.free_at_origin), 0,
@@ -232,16 +235,16 @@ export default function DistributionPreparationPanel({ operation, canManage, onC
   return (
     <section className="space-y-4 rounded-2xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4"
       aria-label="Preparación y documentos de entrega">
-      <div className="rounded-xl bg-gray-950 p-4 text-white sm:p-5">
+      <div className="rounded-xl bg-gray-950 p-3 text-white sm:p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-wide text-gray-300">
               Entrega logística · {operation.mode === "fair" ? "Feria" : operation.mode === "consignment" ? "Consignación" : "Punto de venta"}
             </p>
-            <h4 className="mt-1 text-lg font-bold">Preparación y documentación</h4>
+            <h4 className="mt-1 text-base font-bold">Preparar mercadería</h4>
             <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-200">
-              Reservar y contar los libros es independiente del transporte. La salida física
-              y sus documentos se gestionan en una etapa posterior.
+              Selecciona los lotes y confirma el conteo. La salida y recepción se
+              registran posteriormente.
             </p>
           </div>
           <span className="rounded-lg border border-gray-500 bg-gray-800 px-3 py-2 text-xs font-semibold text-white">
@@ -250,22 +253,22 @@ export default function DistributionPreparationPanel({ operation, canManage, onC
                 preparation?.status === "cancelled" ? "Anulada" : "Por preparar"}
           </span>
         </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <button type="button" aria-pressed={tab === "stock"}
             onClick={() => setTab("stock")}
             className={tab === "stock"
-              ? "flex min-h-12 items-center gap-2 rounded-xl bg-white px-4 text-left text-sm font-bold text-gray-950"
-              : "flex min-h-12 items-center gap-2 rounded-xl border border-gray-600 px-4 text-left text-sm font-semibold text-white hover:bg-gray-800"}>
+              ? "flex min-h-10 items-center gap-2 rounded-lg bg-white px-3 text-left text-xs font-bold text-gray-950"
+              : "flex min-h-10 items-center gap-2 rounded-lg border border-gray-600 px-3 text-left text-xs font-semibold text-white hover:bg-gray-800"}>
             <FiPackage aria-hidden="true" className="shrink-0 text-lg" />
-            1. Existencias, reserva y conteo
+            1. Reserva y conteo
           </button>
           <button type="button" aria-pressed={tab === "document"}
             onClick={() => setTab("document")}
             className={tab === "document"
-              ? "flex min-h-12 items-center gap-2 rounded-xl bg-white px-4 text-left text-sm font-bold text-gray-950"
-              : "flex min-h-12 items-center gap-2 rounded-xl border border-gray-600 px-4 text-left text-sm font-semibold text-white hover:bg-gray-800"}>
+              ? "flex min-h-10 items-center gap-2 rounded-lg bg-white px-3 text-left text-xs font-bold text-gray-950"
+              : "flex min-h-10 items-center gap-2 rounded-lg border border-gray-600 px-3 text-left text-xs font-semibold text-white hover:bg-gray-800"}>
             <FiFileText aria-hidden="true" className="shrink-0 text-lg" />
-            2. Coordinación del traslado (opcional)
+            2. Datos de traslado (opcional)
           </button>
         </div>
       </div>
@@ -306,50 +309,20 @@ export default function DistributionPreparationPanel({ operation, canManage, onC
               </p>
             </fieldset>
           )}
-          <div className="space-y-2">
-            {preparation.items.map((row) => (
-              <div key={row.product_id} className="rounded-lg border border-gray-200 bg-white p-3">
-                <p className="text-xs font-bold text-gray-950">{row.product}</p>
-                <p className="mt-1 text-xs leading-5 text-gray-700">
-                  Planificados: <strong>{row.planned}</strong>
-                  {" · "}Libres en origen: <strong>{row.free_at_origin}</strong>
-                  {" · "}Reservados para esta entrega: <strong>{row.already_reserved}</strong>
-                  {row.shortage > 0 && <span className="font-bold text-red-700"> · Faltan {row.shortage}</span>}
-                </p>
-                {preparation.status === "planned" && !manualSelection && row.lots.length > 0 && (
-                  <p className="mt-1 text-xs text-gray-500">
-                    Lotes: {row.lots.filter((lot) => lot.free > 0).map(
-                      (lot) => `${lot.receipt_number} (${lot.free})`,
-                    ).join(", ") || "Sin unidades libres"}
-                  </p>
-                )}
-                {preparation.status === "planned" && manualSelection && canManage && (
-                  <div className="mt-2 space-y-2">
-                    {row.lots.filter((lot) => lot.free > 0).map((lot) => (
-                      <label key={lot.stock_entry_id}
-                        className="block rounded-lg bg-gray-50 p-2 text-xs text-gray-800">
-                        Guía {lot.receipt_number} · Disponibles: {lot.free}
-                        <input type="number" min="0" max={lot.free} step="1"
-                          inputMode="numeric" className={input}
-                          value={lotQuantities[lot.stock_entry_id] ?? ""}
-                          onChange={(event) => setLotQuantities((previous) => ({
-                            ...previous,
-                            [lot.stock_entry_id]: event.target.value,
-                          }))}
-                          placeholder="Unidades de esta guía" />
-                      </label>
-                    ))}
-                    <p className={`text-xs font-semibold ${
-                      lotSelection.totals[row.product_id] === row.planned
-                        ? "text-gray-700" : "text-red-700"
-                    }`}>
-                      Seleccionadas: {lotSelection.totals[row.product_id] ?? 0} de {row.planned}
-                    </p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+          <DistributionPreparationTable
+            preparation={preparation}
+            counts={counts}
+            canManage={canManage}
+            manualSelection={manualSelection}
+            lotQuantities={lotQuantities}
+            lotSelection={lotSelection}
+            onCountChange={(reservationId, value) => {
+              setCounts((previous) => ({ ...previous, [reservationId]: value }));
+            }}
+            onLotQuantityChange={(entryId, value) => {
+              setLotQuantities((previous) => ({ ...previous, [entryId]: value }));
+            }}
+          />
           {preparation.status === "planned" && !preparation.can_reserve && (
             <div role="status" className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
               <FiAlertTriangle aria-hidden="true" className="mt-0.5 shrink-0 text-xl text-amber-800" />
@@ -432,38 +405,15 @@ export default function DistributionPreparationPanel({ operation, canManage, onC
               )}
             </div>
           )}
-          {preparation.status === "reserved" && (
-            <div className="space-y-3">
-              <h5 className="text-xs font-black text-gray-900">Conteo físico por lote</h5>
-              {active.map((row) => (
-                <label key={row.id}
-                  className="grid items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_7rem]">
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold leading-5 text-gray-950">{row.product}</span>
-                    <span className="mt-1 block text-xs leading-5 text-gray-600">
-                      Guía {row.receipt_number} · <strong>{row.quantity} reservados</strong>
-                    </span>
-                  </span>
-                  <span className="block">
-                    <span className="mb-1 block text-xs font-semibold text-gray-700">Conteo físico</span>
-                    <input type="number" inputMode="numeric" min="0" step="1"
-                      aria-label={`Unidades contadas de ${row.product}`}
-                      value={counts[row.id] ?? ""}
-                      onChange={(event) => setCounts((previous) => ({ ...previous, [row.id]: event.target.value }))}
-                      placeholder="0"
-                      className="h-10 w-28 rounded-lg border border-gray-300 bg-white px-3 text-right text-sm font-bold tabular-nums text-gray-950 focus:border-red-700 focus:outline-none focus:ring-2 focus:ring-red-100" />
-                  </span>
-                </label>
-              ))}
-              <p className="text-xs text-amber-900">
-                Si hay diferencias de conteo, no confirmes. Revisa las unidades antes de preparar.
+          {preparation.status === "reserved" && canManage && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-gray-50 p-3">
+              <p className="text-xs text-gray-700">
+                Confirmar el conteo no registra la salida del almacén.
               </p>
-              {canManage && (
-                <button type="button" className={primary} disabled={!counted || busy}
-                  onClick={() => applyAction("confirm")}>
-                  Confirmar preparación física
-                </button>
-              )}
+              <button type="button" className={primary} disabled={!counted || busy}
+                onClick={() => applyAction("confirm")}>
+                Confirmar preparación física
+              </button>
             </div>
           )}
           {preparation.status === "prepared" && (
