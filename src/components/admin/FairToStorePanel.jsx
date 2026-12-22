@@ -44,7 +44,6 @@ export default function FairToStorePanel({ dispatch, operationId, canManage, onS
   useEffect(() => {
     if (!expanded || !canManage) return undefined;
     let ignore = false;
-    setLoading(true);
     listarUbicacionesAlmacen()
       .then((data) => {
         if (ignore) return;
@@ -105,7 +104,10 @@ export default function FairToStorePanel({ dispatch, operationId, canManage, onS
           </p>
         </div>
         {canManage && available.length > 0 && (
-          <button type="button" onClick={() => setExpanded((value) => !value)}
+          <button type="button" onClick={() => {
+            if (!expanded) setLoading(true);
+            setExpanded((value) => !value);
+          }}
             className="min-h-10 rounded-lg border border-gray-300 px-3 text-xs font-bold text-gray-950 hover:border-red-600">
             {expanded ? "Cerrar" : "Registrar traslado a Tienda"}
           </button>
