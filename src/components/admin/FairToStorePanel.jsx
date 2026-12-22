@@ -17,10 +17,10 @@ function describeError(error) {
   return "No pudimos registrar el traslado. Revisa las existencias y vuelve a intentarlo.";
 }
 
-export default function FairToStorePanel({ dispatch, operationId, canManage, onSaved }) {
-  const [expanded, setExpanded] = useState(false);
+export default function FairToStorePanel({ dispatch, operationId, canManage, onSaved, initialExpanded = false }) {
+  const [expanded, setExpanded] = useState(initialExpanded);
   const [stores, setStores] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(initialExpanded && canManage);
   const [destinationId, setDestinationId] = useState("");
   const [lineId, setLineId] = useState("");
   const [quantity, setQuantity] = useState("");
