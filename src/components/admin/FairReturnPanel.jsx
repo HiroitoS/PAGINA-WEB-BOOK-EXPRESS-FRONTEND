@@ -67,7 +67,7 @@ export default function FairReturnPanel({ dispatch, operationId, mode, canPrepar
     const raw = quantities[line.id] ?? "";
     const number = Number(raw || 0);
     return Number.isSafeInteger(number) && number >= 0
-      && number <= line.quantity - (returned.get(line.id) ?? 0);
+      && number <= line.quantity - (returned.get(line.id) ?? 0) - (line.transferred_to_store ?? 0);
   });
   const allowPreparation = canPrepare && !busy && validQuantities && requested.length > 0
     && reason.trim().length >= 15;
@@ -283,7 +283,7 @@ export default function FairReturnPanel({ dispatch, operationId, mode, canPrepar
           </div>
           <div className="space-y-2">
             {dispatch.lines.map((line) => {
-              const available = Math.max(0, line.quantity - (returned.get(line.id) ?? 0));
+              const available = Math.max(0, line.quantity - (returned.get(line.id) ?? 0) - (line.transferred_to_store ?? 0));
               return (
                 <label key={line.id} className="grid items-center gap-2 rounded-lg border border-gray-200 bg-white p-2 sm:grid-cols-[minmax(0,1fr)_6rem]">
                   <span className="text-xs leading-5 text-gray-900">
