@@ -136,8 +136,8 @@ export default function DistributionPreparationTable({
       </div>
 
       <div className="hidden overflow-x-auto rounded-xl border border-gray-200 lg:block">
-        <table className="min-w-full divide-y divide-gray-200 text-left text-xs">
-          <thead className="bg-gray-100 text-gray-700">
+        <table className="min-w-full divide-y divide-gray-200 text-left text-sm">
+          <thead className="bg-gray-100 text-xs text-gray-700">
             <tr>
               <th scope="col" className="px-3 py-3 font-semibold">Libro / grado</th>
               <th scope="col" className="px-2 py-3 font-semibold">Guía / lote</th>
