@@ -14,8 +14,8 @@ function readError(error) {
     ? value : "No fue posible registrar la devolución. Revisa los datos.";
 }
 
-export default function FairReturnPanel({ dispatch, operationId, mode, canPrepare, canConfirm, onSaved }) {
-  const [expanded, setExpanded] = useState(false);
+export default function FairReturnPanel({ dispatch, operationId, mode, canPrepare, canConfirm, onSaved, initialExpanded = false }) {
+  const [expanded, setExpanded] = useState(initialExpanded);
   const internalReturn = mode === "fair" || mode === "point_of_sale";
   const destinationLabel = mode === "consignment" ? "consignación"
     : mode === "point_of_sale" ? "punto de venta" : "feria";
