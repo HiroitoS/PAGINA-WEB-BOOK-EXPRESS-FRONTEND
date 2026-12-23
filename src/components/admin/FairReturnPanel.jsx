@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FiArrowLeft, FiCheckCircle, FiFileText, FiPrinter } from "react-icons/fi";
 import printInternalReturn from "./printInternalReturn";
+import DistributionReturnTable from "./DistributionReturnTable";
 import { prepararRetornoDestino, registrarRetornoDestino } from "../../api/warehouseApi";
 
 const field = "mt-1 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 focus:border-red-700 focus:outline-none";
@@ -281,27 +282,14 @@ export default function FairReturnPanel({ dispatch, operationId, mode, canPrepar
               </p>
             )}
           </div>
-          <div className="space-y-2">
-            {dispatch.lines.map((line) => {
-              const available = Math.max(0, line.quantity - (returned.get(line.id) ?? 0) - (line.transferred_to_store ?? 0));
-              return (
-                <label key={line.id} className="grid items-center gap-2 rounded-lg border border-gray-200 bg-white p-2 sm:grid-cols-[minmax(0,1fr)_6rem]">
-                  <span className="text-xs leading-5 text-gray-900">
-                    <strong>{line.product}</strong>
-                    <span className="block text-gray-600">
-                      De esta entrega, aún no retornadas: {available}
-                    </span>
-                  </span>
-                  <input type="number" min="0" max={available} step="1" inputMode="numeric"
-                    aria-label={`Retornar unidades de ${line.product}`}
-                    className={field} value={quantities[line.id] ?? ""}
-                    onChange={(event) => setQuantities((previous) => ({
-                      ...previous, [line.id]: event.target.value,
-                    }))} />
-                </label>
-              );
-            })}
-          </div>
+          <DistributionReturnTable
+            lines={dispatch.lines}
+            returned={returned}
+            quantities={quantities}
+            onChange={(lineId, quantity) => {
+              setQuantities((previous) => ({ ...previous, [lineId]: quantity }));
+            }}
+          />
           <label className={label}>Nombres y apellidos de quien recibe
             <input className={field} maxLength={180} value={receiver}
               onChange={(event) => setReceiver(event.target.value)} />
