@@ -488,18 +488,15 @@ export default function DistributionDispatchPanel({
                   Solo registra otro movimiento cuando los libros cambien de ubicación
                   o se detecte una diferencia. Recibir mercadería no registra ventas.
                 </p>
+                {operation.mode === "fair" && (
+                  <p className="mt-2 text-xs font-medium text-gray-800">
+                    Al terminar la feria, retorna los sobrantes al almacén de origen.
+                    Si Tienda los recibió directamente desde la feria, registra ese traslado en su lugar.
+                    Para enviar después desde Principal a Tienda, usa una nueva solicitud de mercadería.
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap gap-2">
-                {operation.mode === "fair" && !operation.destination_school_conflict && (
-                  <button type="button" aria-pressed={receivedAction === "store"}
-                    onClick={() => showReceivedAction("store")}
-                    className={receivedAction === "store"
-                      ? "inline-flex min-h-10 items-center gap-2 rounded-lg bg-gray-950 px-3 text-xs font-bold text-white"
-                      : "inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-950 hover:border-red-600"}>
-                    <FiArrowRight aria-hidden="true" />
-                    {canManage && canMoveStock ? "Trasladar a Tienda" : "Ver traslados a Tienda"}
-                  </button>
-                )}
                 {["fair", "consignment", "point_of_sale"].includes(operation.mode)
                   && !operation.destination_school_conflict && (
                   <button type="button" aria-pressed={receivedAction === "return"}
@@ -509,6 +506,16 @@ export default function DistributionDispatchPanel({
                       : "inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-950 hover:border-red-600"}>
                     <FiRotateCcw aria-hidden="true" />
                     {canManage && canMoveStock ? "Registrar retorno" : "Ver retornos"}
+                  </button>
+                )}
+                {operation.mode === "fair" && !operation.destination_school_conflict && (
+                  <button type="button" aria-pressed={receivedAction === "store"}
+                    onClick={() => showReceivedAction("store")}
+                    className={receivedAction === "store"
+                      ? "inline-flex min-h-10 items-center gap-2 rounded-lg bg-gray-950 px-3 text-xs font-bold text-white"
+                      : "inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-950 hover:border-red-600"}>
+                    <FiArrowRight aria-hidden="true" />
+                    {canManage && canMoveStock ? "Trasladar a Tienda" : "Ver traslados a Tienda"}
                   </button>
                 )}
                 <button type="button" aria-pressed={receivedAction === "incident"}
