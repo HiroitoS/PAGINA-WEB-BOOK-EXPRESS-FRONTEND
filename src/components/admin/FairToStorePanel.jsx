@@ -100,6 +100,9 @@ export default function FairToStorePanel({
 
   const transfers = dispatch.fair_store_transfers ?? [];
   const totalTransferred = transfers.reduce((sum, item) => sum + item.quantity, 0);
+  const batches = dispatch.fair_store_batches ?? [];
+  const groupedIds = new Set(batches.flatMap((batch) => batch.lines.map((item) => item.id)));
+  const ungrouped = transfers.filter((item) => !groupedIds.has(item.id));
 
   return (
     <section className="rounded-xl border border-gray-200 bg-white p-3"
@@ -131,10 +134,29 @@ export default function FairToStorePanel({
       {transfers.length > 0 && (
         <details className="mt-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
           <summary className="cursor-pointer text-xs font-bold text-gray-950">
-            Ver movimientos a Tienda ({transfers.length})
+            Ver historial de traslados ({batches.length + ungrouped.length} operaciones)
           </summary>
           <div className="mt-3 space-y-2">
-            {transfers.map((item) => {
+            {batches.map((batch) => (
+              <div key={batch.id} className="rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-800">
+                <p className="font-bold text-gray-950">
+                  {batch.reference} · {batch.total} libros · {batch.lines.length} lotes
+                </p>
+                <p className="mt-1">Destino: {batch.destination} · Recibió: {batch.receiver_name}</p>
+                <ul className="mt-2 space-y-1 border-t border-gray-100 pt-2">
+                  {batch.lines.map((item) => {
+                    const line = dispatch.lines.find((row) => row.id === item.line_id);
+                    return (
+                      <li key={item.id}>
+                        {line?.product ?? "Producto"} · {item.quantity} unidad(es)
+                        <span className="ml-2 text-gray-500">{item.reference}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+            {ungrouped.map((item) => {
               const line = dispatch.lines.find((row) => row.id === item.line_id);
               return (
                 <div key={item.id} className="rounded-lg bg-white p-3 text-xs text-gray-800">
@@ -146,7 +168,6 @@ export default function FairToStorePanel({
           </div>
         </details>
       )}
-
       {expanded && canManage && (
         <form onSubmit={submit} className="mt-3 space-y-4 border-t border-gray-200 pt-4">
           <p className="text-xs leading-5 text-gray-700">
