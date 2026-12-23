@@ -26,6 +26,11 @@ export default function FairReturnPanel({ dispatch, operationId, mode, canPrepar
   const [documentationStatus, setDocumentationStatus] = useState(internalReturn ? "internal_control" : "gre");
   const [documentationNote, setDocumentationNote] = useState("");
   const [reason, setReason] = useState("");
+  const commonReasons = mode === "fair"
+    ? ["Retorno de sobrantes al terminar la feria", "Retorno parcial por reorganización de feria"]
+    : mode === "consignment"
+      ? ["Devolución de sobrantes en consignación", "Retorno parcial de mercadería en consignación"]
+      : ["Devolución de mercadería desde punto de venta", "Retorno parcial de mercadería de tienda"];
   const [confirmed, setConfirmed] = useState(false);
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [busy, setBusy] = useState(false);
@@ -294,10 +299,27 @@ export default function FairReturnPanel({ dispatch, operationId, mode, canPrepar
             <input className={field} maxLength={180} value={receiver}
               onChange={(event) => setReceiver(event.target.value)} />
           </label>
-          <label className={label}>Motivo del retorno
-            <textarea rows={2} maxLength={500} className={field} value={reason}
-              onChange={(event) => setReason(event.target.value)} />
-          </label>
+          <div className="space-y-2">
+            <label className={label}>Motivo frecuente (opcional)
+              <select
+                className={field}
+                value={commonReasons.includes(reason) ? reason : ""}
+                onChange={(event) => {
+                  if (event.target.value) setReason(event.target.value);
+                }}
+              >
+                <option value="">Escribir otro motivo</option>
+                {commonReasons.map((value) => (
+                  <option key={value} value={value}>{value}</option>
+                ))}
+              </select>
+            </label>
+            <label className={label}>Motivo del retorno
+              <textarea rows={2} maxLength={500} className={field} value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                placeholder="Describe lo que regresó; puedes editar un motivo frecuente" />
+            </label>
+          </div>
           {requested.length === 0 && (
             <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-xs leading-5 text-blue-900">
               Para registrar la devolución, escribe primero
