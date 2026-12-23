@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { FiAlertTriangle, FiArrowRight, FiCheckCircle, FiClipboard, FiFileText, FiPrinter, FiRotateCcw, FiTruck } from "react-icons/fi";
 import {
   consultarDocumentoInterno, crearDocumentoInterno,
@@ -558,6 +559,14 @@ export default function DistributionDispatchPanel({
                     onChanged?.(next.operation_status);
                   }}
                 />
+              )}
+              {operation.mode === "fair"
+                && (dispatch.destination_returns?.length ?? 0) > 0 && (
+                <Link to="/admin/erp/almacen/solicitudes"
+                  className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-xs font-bold text-gray-950 hover:border-red-600">
+                  <FiArrowRight aria-hidden="true" />
+                  Solicitar libros desde Principal a Tienda
+                </Link>
               )}
               {receivedAction === "incident" && (
                 <DistributionCloseIncidentsPanel
