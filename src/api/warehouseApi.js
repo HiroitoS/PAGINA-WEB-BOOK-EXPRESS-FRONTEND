@@ -443,6 +443,13 @@ export async function trasladarFeriaATienda(id, payload) {
   return data;
 }
 
+export async function trasladarVariosLotesFeriaATienda(id, payload) {
+  const { data } = await axiosClient.post(
+    `${DISTRIBUTION_BASE}/${id}/trasladar-feria-tienda-lotes/`, payload,
+  );
+  return data;
+}
+
 export async function registrarRetornoDestino(id, payload) {
   const { data } = await axiosClient.post(
     `${DISTRIBUTION_BASE}/${id}/registrar-retorno-destino/`, payload,
