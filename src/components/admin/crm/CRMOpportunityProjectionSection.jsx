@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FaBook,
-  FaEdit,
   FaLayerGroup,
   FaPlus,
   FaSave,
-  FaSearch,
   FaTimes,
   FaTrashAlt,
   FaUsers,
@@ -268,6 +266,7 @@ function getProjectionGroups(projection) {
 
 export default function CRMOpportunityProjectionSection({
   opportunityId,
+  isClosed = false,
 }) {
   const [projectionBase, setProjectionBase] = useState(null);
   const [projection, setProjection] = useState(null);
@@ -276,6 +275,8 @@ export default function CRMOpportunityProjectionSection({
   const [successMessage, setSuccessMessage] = useState("");
 
   const [panelOpen, setPanelOpen] = useState(false);
+  const [copyExisting, setCopyExisting] = useState(false);
+  const [pendingCommercialLine, setPendingCommercialLine] = useState("");
   const [drafts, setDrafts] = useState([]);
   const [activeServiceId, setActiveServiceId] = useState("");
   const [commercialLine, setCommercialLine] = useState("school_text");
@@ -292,6 +293,13 @@ export default function CRMOpportunityProjectionSection({
   const [productEditorialChoices, setProductEditorialChoices] = useState([]);
   const [productLoading, setProductLoading] = useState(false);
   const [productError, setProductError] = useState("");
+  const searchTimerRef = useRef(null);
+  const productRequestRef = useRef(0);
+
+  useEffect(() => () => {
+    clearTimeout(searchTimerRef.current);
+    productRequestRef.current += 1;
+  }, []);
 
   useEffect(() => {
     let ignore = false;
@@ -384,11 +392,15 @@ export default function CRMOpportunityProjectionSection({
       }
 
       seen.add(key);
+      const serviceDrafts = drafts.filter((item) => String(item.serviceId) === key);
+      const selectedGrades = serviceDrafts.filter((item) => item.selected);
       options.push({
         serviceId: key,
         label: draft.campusName
           ? `${draft.campusName} · ${draft.levelName}`
           : draft.levelName,
+        gradeCount: selectedGrades.length,
+        productCount: selectedGrades.reduce((total, item) => total + item.products.length, 0),
       });
     }
 
@@ -407,6 +419,10 @@ export default function CRMOpportunityProjectionSection({
     () => getProjectionGroups(projection),
     [projection],
   );
+  const selectedGradeCount = drafts.filter((draft) => draft.selected).length;
+  const selectedProductCount = drafts
+    .filter((draft) => draft.selected)
+    .reduce((sum, draft) => sum + draft.products.length, 0);
 
   const hasReferencePrices = useMemo(
     () =>
@@ -424,9 +440,20 @@ export default function CRMOpportunityProjectionSection({
   );
 
   function openEditor() {
-    const nextDrafts = buildDrafts(projectionBase, projection);
-    const firstServiceId = nextDrafts[0]?.serviceId;
+    if (isClosed) {
+      return;
+    }
+    setCopyExisting(false);
+    setPendingCommercialLine("");
+    prepareEditor(false);
+  }
 
+  function prepareEditor(copyPrevious) {
+    const nextDrafts = buildDrafts(
+      projectionBase,
+      copyPrevious ? projection : null,
+    );
+    const firstServiceId = nextDrafts[0]?.serviceId;
     const existingEditorialIds = new Set(
       nextDrafts
         .flatMap((draft) => draft.products)
@@ -442,11 +469,11 @@ export default function CRMOpportunityProjectionSection({
         : "",
     );
     setCommercialLine(
-      ["school_text", "reading_plan"].includes(projection?.commercial_line)
+      copyPrevious && ["school_text", "reading_plan"].includes(projection?.commercial_line)
         ? projection.commercial_line
         : "school_text",
     );
-    setNotes(projection?.notes || "");
+    setNotes(copyPrevious ? projection?.notes || "" : "");
     setPanelError("");
     setProductTargetKey("");
     setProductChoices([]);
@@ -454,8 +481,14 @@ export default function CRMOpportunityProjectionSection({
     setProductEditorialChoices([]);
     setProductSearch("");
     setProductError("");
+    setPendingCommercialLine("");
     setSuccessMessage("");
     setPanelOpen(true);
+  }
+
+  function handleCopyExistingChange(checked) {
+    setCopyExisting(checked);
+    prepareEditor(checked);
   }
 
   function closeEditor() {
@@ -467,6 +500,8 @@ export default function CRMOpportunityProjectionSection({
   }
 
   function resetProductPicker() {
+    clearTimeout(searchTimerRef.current);
+    productRequestRef.current += 1;
     setProductTargetKey("");
     setProductChoices([]);
     setProductEditorial("");
@@ -519,17 +554,17 @@ export default function CRMOpportunityProjectionSection({
       (draft) => draft.products.length > 0,
     );
 
-    if (
-      hasSelectedProducts
-      && !window.confirm(
-        "Cambiar la línea comercial quitará los productos seleccionados. "
-        + "La versión anterior seguirá en el historial cuando guardes.",
-      )
-    ) {
+    if (hasSelectedProducts) {
+      setPendingCommercialLine(value);
       return;
     }
 
+    applyCommercialLine(value);
+  }
+
+  function applyCommercialLine(value) {
     setCommercialLine(value);
+    setPendingCommercialLine("");
     setDrafts((current) =>
       current.map((draft) => ({
         ...draft,
@@ -545,6 +580,7 @@ export default function CRMOpportunityProjectionSection({
     searchValue = "",
     editorialId = "",
   ) {
+    const requestId = ++productRequestRef.current;
     setProductLoading(true);
     setProductError("");
 
@@ -560,22 +596,29 @@ export default function CRMOpportunityProjectionSection({
         },
       );
 
-      setProductChoices(data?.results || []);
-      setProductEditorialChoices(data?.editorials || []);
+      if (requestId === productRequestRef.current) {
+        setProductChoices(data?.results || []);
+        setProductEditorialChoices(data?.editorials || []);
+      }
     } catch (error) {
-      setProductChoices([]);
-      setProductError(
-        resolveErrorMessage(
-          error,
-          "No se pudieron cargar los productos disponibles.",
-        ),
-      );
+      if (requestId === productRequestRef.current) {
+        setProductChoices([]);
+        setProductError(
+          resolveErrorMessage(
+            error,
+            "No se pudieron cargar los productos disponibles.",
+          ),
+        );
+      }
     } finally {
-      setProductLoading(false);
+      if (requestId === productRequestRef.current) {
+        setProductLoading(false);
+      }
     }
   }
 
   async function openProductPicker(draft) {
+    clearTimeout(searchTimerRef.current);
     setProductTargetKey(draft.key);
     setProductSearch("");
     setProductEditorial(preferredEditorial);
@@ -590,6 +633,7 @@ export default function CRMOpportunityProjectionSection({
   }
 
   async function handlePreferredEditorialChange(value) {
+    clearTimeout(searchTimerRef.current);
     setPreferredEditorial(value);
 
     if (!productTargetKey) {
@@ -613,6 +657,7 @@ export default function CRMOpportunityProjectionSection({
   }
 
   async function handleProductSearch() {
+    clearTimeout(searchTimerRef.current);
     const draft = drafts.find(
       (item) => item.key === productTargetKey,
     );
@@ -628,7 +673,20 @@ export default function CRMOpportunityProjectionSection({
     );
   }
 
+  function handleProductSearchChange(value) {
+    setProductSearch(value);
+    clearTimeout(searchTimerRef.current);
+    productRequestRef.current += 1;
+    const draft = drafts.find((item) => item.key === productTargetKey);
+    if (!draft) return;
+    setProductLoading(true);
+    searchTimerRef.current = setTimeout(() => {
+      loadProductsForDraft(draft, value.trim(), productEditorial);
+    }, 350);
+  }
+
   async function handleEditorialChange(value) {
+    clearTimeout(searchTimerRef.current);
     const draft = drafts.find(
       (item) => item.key === productTargetKey,
     );
@@ -657,6 +715,13 @@ export default function CRMOpportunityProjectionSection({
 
     if (draft.products.some((product) => product.id === choice.id)) {
       return;
+    }
+
+    // Recordar la primera editorial elegida para los siguientes grados.
+    // El usuario puede cambiarla después para propuestas mixtas.
+    if (!preferredEditorial && choice.editorial?.id) {
+      setPreferredEditorial(String(choice.editorial.id));
+      setProductEditorial(String(choice.editorial.id));
     }
 
     updateDraft(draft.key, {
@@ -808,17 +873,24 @@ export default function CRMOpportunityProjectionSection({
             </p>
           </div>
 
-          {availablePopulationCount > 0 ? (
+          {!isClosed && availablePopulationCount > 0 ? (
             <button
               type="button"
               onClick={openEditor}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-950 px-4 py-2.5 text-sm font-black text-white transition hover:bg-gray-800"
+              className="inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-red-700 px-4 py-2.5 text-sm font-black text-white transition hover:bg-red-800 sm:self-center"
             >
-              <FaEdit />
-              {projection ? "Editar proyección" : "Crear proyección"}
+              <FaPlus />
+              Nueva proyección
             </button>
           ) : null}
         </div>
+
+        {isClosed ? (
+          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900" role="status">
+            <p className="font-black">Oportunidad cerrada: proyección en consulta.</p>
+            <p className="mt-1">Esta propuesta se conserva como parte del acuerdo registrado. No se pueden crear ni editar proyecciones mientras la oportunidad esté cerrada. Para solicitar cambios después de una adopción, coordina la revisión del acuerdo con la supervisión comercial.</p>
+          </div>
+        ) : null}
 
         {successMessage ? (
           <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
@@ -1016,7 +1088,7 @@ export default function CRMOpportunityProjectionSection({
                   CRM comercial
                 </p>
                 <h2 className="mt-1 text-2xl font-black text-gray-950">
-                  {projection ? "Editar proyección" : "Nueva proyección"}
+                  Nueva proyección
                 </h2>
                 <p className="mt-1 text-sm text-gray-500">
                   {projectionBase?.campaign?.name || "Campaña comercial"}
@@ -1038,6 +1110,24 @@ export default function CRMOpportunityProjectionSection({
               className="flex min-h-0 flex-1 flex-col"
             >
               <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+                {projection ? (
+                  <label className="mb-4 flex cursor-pointer items-start gap-3 rounded-2xl border border-gray-200 bg-gray-50 p-4">
+                    <input
+                      type="checkbox"
+                      checked={copyExisting}
+                      onChange={(event) => handleCopyExistingChange(event.target.checked)}
+                      className="mt-1 size-4 accent-red-700"
+                    />
+                    <span>
+                      <span className="block text-sm font-black text-gray-900">
+                        Usar los libros de la proyección anterior como punto de partida
+                      </span>
+                      <span className="mt-1 block text-xs leading-5 text-gray-600">
+                        Desmarcado: empiezas sin libros anteriores. Marcado: copias los grados y libros para ajustarlos. En ambos casos se crea una nueva versión y se conserva el historial.
+                      </span>
+                    </span>
+                  </label>
+                ) : null}
                 {panelError ? (
                   <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-bold text-red-800">
                     {panelError}
@@ -1076,6 +1166,27 @@ export default function CRMOpportunityProjectionSection({
                   </div>
                 </div>
 
+                {pendingCommercialLine ? (
+                  <div className="mb-4 rounded-2xl border border-amber-300 bg-amber-50 p-4" role="alert">
+                    <p className="text-sm font-black text-amber-950">
+                      ¿Cambiar la línea comercial?
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-amber-900">
+                      Se quitarán los libros que seleccionaste en este formulario. La versión guardada anteriormente no se modificará.
+                    </p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <button type="button" onClick={() => setPendingCommercialLine("")}
+                        className="rounded-xl border border-amber-300 bg-white px-4 py-2 text-xs font-bold text-amber-900">
+                        Conservar selección
+                      </button>
+                      <button type="button" onClick={() => applyCommercialLine(pendingCommercialLine)}
+                        className="rounded-xl bg-gray-950 px-4 py-2 text-xs font-bold text-white">
+                        Cambiar línea y quitar libros
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+
                 <div className="rounded-2xl border border-gray-200 bg-gray-50 px-4 py-3">
                   <div className="flex items-center gap-3">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-red-700 ring-1 ring-gray-200">
@@ -1093,6 +1204,16 @@ export default function CRMOpportunityProjectionSection({
                   </div>
                 </div>
 
+                <div role="status" className="mt-4 rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3">
+                  <p className="text-sm font-black text-blue-950">
+                    Proyección conjunta · {selectedGradeCount} grados · {selectedProductCount} productos
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-blue-900">
+                    Puedes trabajar Inicial, Primaria o ambos. Cambiar de nivel
+                    solo cambia lo que estás viendo: los grados y libros seleccionados
+                    en otros niveles permanecen y se guardan juntos.
+                  </p>
+                </div>
                 <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
                   <div>
                     <p className="text-xs font-black uppercase tracking-wide text-gray-500">
@@ -1110,7 +1231,12 @@ export default function CRMOpportunityProjectionSection({
                               : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                           }`}
                         >
-                          {option.label}
+                          <span className="block">{option.label}</span>
+                          <span className={`mt-1 block text-xs font-semibold ${
+                            activeServiceId === option.serviceId ? "text-gray-300" : "text-gray-500"
+                          }`}>
+                            {option.gradeCount} grados · {option.productCount} libros
+                          </span>
                         </button>
                       ))}
                     </div>
@@ -1332,7 +1458,8 @@ export default function CRMOpportunityProjectionSection({
                                   </button>
                                 </div>
 
-                                <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                                <p className="mt-3 text-xs text-gray-600">Busca por nombre, área o serie. Los resultados se actualizan mientras escribes.</p>
+                                <div className="mt-2 grid gap-2 sm:grid-cols-2">
                                   <select
                                     value={productEditorial}
                                     onChange={(event) =>
@@ -1355,7 +1482,7 @@ export default function CRMOpportunityProjectionSection({
                                     type="search"
                                     value={productSearch}
                                     onChange={(event) =>
-                                      setProductSearch(event.target.value)
+                                      handleProductSearchChange(event.target.value)
                                     }
                                     onKeyDown={(event) => {
                                       if (event.key === "Enter") {
@@ -1363,19 +1490,18 @@ export default function CRMOpportunityProjectionSection({
                                         handleProductSearch();
                                       }
                                     }}
-                                    placeholder="Buscar libro, área o serie..."
+                                    aria-label={`Buscar libros para ${draft.gradeName}`}
+                                    placeholder="Escribe el nombre, área o serie..."
                                     className="min-w-0 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-semibold text-gray-950 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100"
                                   />
 
-                                  <button
-                                    type="button"
-                                    onClick={handleProductSearch}
-                                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-gray-950 px-4 py-2.5 text-sm font-black text-white"
-                                  >
-                                    <FaSearch />
-                                    Buscar
-                                  </button>
                                 </div>
+
+                                {!productLoading && !productError ? (
+                                  <p className="mt-3 text-xs font-semibold text-gray-600" role="status">
+                                    {productChoices.length} producto(s) disponible(s) para {draft.gradeName}.
+                                  </p>
+                                ) : null}
 
                                 {productChoices.some(
                                   (choice) => choice.price_is_reference,
@@ -1392,8 +1518,8 @@ export default function CRMOpportunityProjectionSection({
                                 ) : null}
 
                                 {productLoading ? (
-                                  <p className="mt-4 text-sm font-bold text-gray-500">
-                                    Cargando productos...
+                                  <p className="mt-4 text-sm font-bold text-gray-500" role="status">
+                                    Buscando productos...
                                   </p>
                                 ) : (
                                   <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">
@@ -1509,7 +1635,7 @@ export default function CRMOpportunityProjectionSection({
                   className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-2.5 text-sm font-black text-white transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <FaSave />
-                  {saving ? "Guardando..." : "Guardar proyección"}
+                  {saving ? "Guardando..." : "Guardar proyección completa"}
                 </button>
               </div>
             </form>
