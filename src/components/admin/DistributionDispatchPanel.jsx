@@ -240,7 +240,7 @@ export default function DistributionDispatchPanel({
           </div>
 
           {dispatch.status === "received" && dispatch.reconciliation && (
-            <section aria-label="Conciliación de la entrega"
+            <section aria-label="Resumen de movimientos de la entrega"
               className="space-y-3 rounded-xl border border-gray-200 bg-white p-4">
               <div>
                 <h5 className="text-sm font-black text-gray-950">Control de entrega y retornos</h5>
@@ -250,15 +250,14 @@ export default function DistributionDispatchPanel({
                   Todavía no representa una liquidación comercial.
                 </p>
               </div>
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {[
                   ["Entregados", dispatch.reconciliation.delivered],
                   ["Retornados al origen", dispatch.reconciliation.returned],
                   ...(dispatch.mode === "fair" ? [[
                     "Trasladados a Tienda", dispatch.reconciliation.transferred_to_store ?? 0,
                   ]] : []),
-                  ["Pendientes de conciliación", dispatch.reconciliation.not_returned],
-                  ["Vendidos", "Por integrar"],
+                  ["Sin retorno ni traslado registrado", dispatch.reconciliation.not_returned],
                 ].map(([title, amount]) => (
                   <div key={title} className="rounded-lg border border-gray-200 bg-gray-50 p-3">
                     <p className="text-xs text-gray-600">{title}</p>
@@ -267,10 +266,10 @@ export default function DistributionDispatchPanel({
                 ))}
               </div>
               <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-950">
-                El saldo pendiente no prueba ventas ni pérdidas. Los traslados
-                directos a Tienda vinculados a esta feria se muestran por separado.
-                Ventas y Administración conciliarán las cantidades restantes.
-                La operación no puede declararse conciliada ni cerrada automáticamente.
+                El saldo sin movimiento posterior no significa que los libros sigan físicamente
+                en destino ni que se hayan vendido. Almacén registra entregas, traslados
+                y retornos; Ventas y Administración concilian por separado las ventas y diferencias.
+                La recepción no cierra automáticamente la rendición comercial.
               </p>
             </section>
           )}
