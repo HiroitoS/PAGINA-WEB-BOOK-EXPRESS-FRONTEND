@@ -22,6 +22,7 @@ export default function DistributionReturnTable({ lines, returned, quantities, o
   const rows = lines.map((line) => ({
     id: line.id,
     product: line.product,
+    productCode: line.product_code || "",
     receiptNumber: line.receipt_number || "Sin referencia",
     available: Math.max(
       0,
@@ -76,6 +77,7 @@ export default function DistributionReturnTable({ lines, returned, quantities, o
                 <th scope="row" className="px-3 py-3 font-medium leading-5 text-gray-950">
                   {row.product}
                   <span className="mt-1 block text-xs font-normal text-gray-600">
+                    {row.productCode ? `Código: ${row.productCode} · ` : ""}
                     Guía: {row.receiptNumber}
                   </span>
                 </th>
@@ -101,7 +103,7 @@ export default function DistributionReturnTable({ lines, returned, quantities, o
         {rows.map((row) => (
           <div key={row.id} className="rounded-xl border border-gray-200 bg-white p-3">
             <p className="text-sm font-semibold leading-5 text-gray-950">{row.product}</p>
-            <p className="mt-1 text-xs text-gray-600">Guía: {row.receiptNumber}</p>
+            <p className="mt-1 text-xs text-gray-600">{row.productCode ? `Código: ${row.productCode} · ` : ""}Guía: {row.receiptNumber}</p>
             <div className="mt-2 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs text-gray-600">Pendiente en destino</p>
