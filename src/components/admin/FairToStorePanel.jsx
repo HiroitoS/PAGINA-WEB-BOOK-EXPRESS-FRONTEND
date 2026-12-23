@@ -204,6 +204,7 @@ export default function FairToStorePanel({
                     <th scope="row" className="px-3 py-3 font-medium leading-5 text-gray-950">
                       {line.product}
                       <span className="mt-1 block text-xs font-normal text-gray-600">
+                        {line.product_code ? `Código: ${line.product_code} · ` : ""}
                         Guía {line.receipt_number}
                       </span>
                     </th>
